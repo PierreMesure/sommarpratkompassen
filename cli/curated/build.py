@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-import json
 from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from src.nlp.curated import topic_slug
+from src.nlp.curated import DEFAULT_PROPOSAL, topic_slug
 from src.nlp.frontend import write_curated_topic_frontend_json
-
 
 PARENT_LABELS = {
     "Relationships, life events, and health": "Relationer, livshändelser och hälsa",
@@ -27,7 +25,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, default=Path("data/nlp/curated"))
     parser.add_argument("--raw-nlp-dir", type=Path, default=Path("data/nlp"))
-    parser.add_argument("--proposal", type=Path, default=Path("SPECIFIC_TOPICS_PROPOSAL.md"))
+    parser.add_argument("--proposal", type=Path, default=DEFAULT_PROPOSAL)
     parser.add_argument("--output", type=Path, default=Path("data/nlp/topics.json"))
     return parser.parse_args()
 

@@ -9,9 +9,9 @@ from pathlib import Path
 import numpy as np
 
 from src.nlp.embeddings import (
+    DEFAULT_EMBEDDING_BACKEND,
     DEFAULT_EMBEDDING_MODEL,
     DEFAULT_EMBEDDING_PROMPT,
-    DEFAULT_EMBEDDING_BACKEND,
     EmbeddingEncoder,
     load_matching_cached_embeddings,
 )
@@ -39,7 +39,9 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_EMBEDDING_BACKEND,
     )
     parser.add_argument("--model-cache-dir", type=Path, default=Path("data/models/embeddings"))
-    parser.add_argument("--device", default=None, help="Sentence Transformers device, e.g. cuda or mps")
+    parser.add_argument(
+        "--device", default=None, help="Sentence Transformers device, e.g. cuda or mps"
+    )
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--embedding-max-tokens", type=int, default=4096)
     parser.add_argument(
@@ -55,7 +57,9 @@ def parse_args() -> argparse.Namespace:
         help="Use the mean of small unit embeddings (memory-safe) or re-embed full chunks.",
     )
     parser.add_argument("--mlx-cache-limit-mb", type=int, default=512)
-    parser.add_argument("--limit", type=int, default=None, help="Only use this many transcript files")
+    parser.add_argument(
+        "--limit", type=int, default=None, help="Only use this many transcript files"
+    )
     parser.add_argument("--unit-words", type=int, default=80)
     parser.add_argument("--preserve-pause-seconds", type=float, default=1.5)
     parser.add_argument("--strong-pause-seconds", type=float, default=5.0)
@@ -150,14 +154,14 @@ def main() -> None:
         )
 
     chunks: list[dict] = []
-    chunk_embeddings: list = []
+    chunk_vectors: list[np.ndarray] = []
     boundary_rows: list[dict] = []
     offset = 0
     for transcript in transcripts:
         count = len(transcript.units)
         episode_chunks, episode_boundaries = segment_transcript(
             transcript,
-            unit_embeddings[offset:offset + count],
+            unit_embeddings[offset : offset + count],
             window_units=args.semantic_window_units,
             semantic_weight=args.semantic_weight,
             strong_pause_seconds=args.strong_pause_seconds,
@@ -189,7 +193,7 @@ def main() -> None:
                     weights=weights,
                 )
                 vector /= max(float(np.linalg.norm(vector)), 1e-12)
-                chunk_embeddings.append(vector)
+                chunk_vectors.append(vector)
         boundary_rows.extend(episode_boundaries)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -226,7 +230,7 @@ def main() -> None:
             batch_size=args.chunk_batch_size,
         )
     else:
-        chunk_embeddings = np.asarray(chunk_embeddings, dtype=np.float32)
+        chunk_embeddings = np.asarray(chunk_vectors, dtype=np.float32)
     np.save(args.output_dir / "chunk_embeddings.npy", chunk_embeddings.astype(np.float16))
     (args.output_dir / "chunk_embedding_ids.txt").write_text(
         "\n".join(str(chunk["chunk_id"]) for chunk in chunks) + "\n",

@@ -17,7 +17,6 @@ from src.whisper.quality import (
 )
 from src.whisper.transcribe import transcribe_audio_whispermlx
 
-
 MLX_MODEL_REPO = "jegeblad/kb-whisper-large-mlx-q4"
 DEFAULT_MLX_MODEL_PATH = Path("data/models/kb-whisper-large-mlx-q4")
 DEFAULT_ALIGNMENT_MODEL_DIR = Path("data/models/whispermlx-alignment")
@@ -87,9 +86,7 @@ def main() -> None:
 
     artifacts = transcript_artifacts(transcript)
     faulty_dir = transcript_path.parent / "faulty"
-    retrying = faulty_dir.exists() and any(
-        faulty_dir.glob(f"{args.episode_id}-*.json")
-    )
+    retrying = faulty_dir.exists() and any(faulty_dir.glob(f"{args.episode_id}-*.json"))
     if artifacts:
         transcript["sommar_i_parquet"]["artifacts"] = artifacts
         if retrying:

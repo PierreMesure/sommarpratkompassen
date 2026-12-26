@@ -10,7 +10,6 @@ import argparse
 from pathlib import Path
 
 import pyarrow.parquet as pq
-from bertopic import BERTopic
 
 from src.nlp.topics import write_parquet_rows
 
@@ -34,6 +33,8 @@ def main() -> None:
     labels_path = args.input_dir / "topics_labeled.parquet"
     label_rows = pq.read_table(labels_path).to_pylist() if labels_path.exists() else []
     labels = {str(row["topic_id"]): row.get("llm_label") or row["label"] for row in label_rows}
+
+    from bertopic import BERTopic
 
     model = BERTopic.load(args.input_dir / "bertopic_model")
     hierarchy = model.hierarchical_topics(

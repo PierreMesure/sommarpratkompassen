@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from src.nlp.curated import (
+    DEFAULT_PROPOSAL,
     aggregate_episode_topics,
     assign_chunk_topics,
     estimate_topic_threshold,
@@ -14,8 +15,8 @@ from src.nlp.curated import (
 from src.nlp.manual_hierarchy import (
     EXCLUDED,
     SPECIFIC_TOPICS,
-    validate as validate_manual_hierarchy,
 )
+from src.nlp.manual_hierarchy import validate as validate_manual_hierarchy
 from src.nlp.segment import score_boundaries, segment_transcript
 from src.nlp.transcripts import EpisodeTranscript, TranscriptUnit, build_units, load_transcripts
 
@@ -153,7 +154,7 @@ def test_curated_topic_proposal_parser_stops_before_rejected_clusters(tmp_path: 
 
 
 def test_curated_assignment_uses_floor_gap_and_episode_coverage():
-    proposal = Path("SPECIFIC_TOPICS_PROPOSAL.md")
+    proposal = DEFAULT_PROPOSAL
     topics = parse_curated_topic_proposal(proposal)[:3]
     chunks = [
         {
@@ -210,7 +211,7 @@ def test_curated_assignment_uses_floor_gap_and_episode_coverage():
 
 
 def test_curated_assignment_rejects_an_ambiguous_winner():
-    topics = parse_curated_topic_proposal(Path("SPECIFIC_TOPICS_PROPOSAL.md"))[:2]
+    topics = parse_curated_topic_proposal(DEFAULT_PROPOSAL)[:2]
     chunks = [
         {
             "chunk_id": "1:c0",
@@ -242,7 +243,7 @@ def test_curated_assignment_rejects_an_ambiguous_winner():
 
 
 def test_curated_assignment_rejects_a_negative_near_miss():
-    topics = parse_curated_topic_proposal(Path("SPECIFIC_TOPICS_PROPOSAL.md"))[:2]
+    topics = parse_curated_topic_proposal(DEFAULT_PROPOSAL)[:2]
     chunks = [
         {
             "chunk_id": "1:c0",
@@ -365,9 +366,7 @@ def test_a_borderline_single_chunk_cannot_establish_an_episode_topic():
 
 def test_manual_hierarchy_covers_k500_exactly_once():
     validate_manual_hierarchy()
-    accepted = [
-        raw_id for topic in SPECIFIC_TOPICS.values() for raw_id in topic["raw"]
-    ]
+    accepted = [raw_id for topic in SPECIFIC_TOPICS.values() for raw_id in topic["raw"]]
     excluded = [raw_id for values in EXCLUDED.values() for raw_id in values]
 
     assert sorted(accepted + excluded) == list(range(500))

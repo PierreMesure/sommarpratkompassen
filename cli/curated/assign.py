@@ -11,6 +11,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from src.nlp.curated import (
+    DEFAULT_PROPOSAL,
     aggregate_episode_topics,
     apply_topic_guidance,
     assign_chunk_topics,
@@ -28,7 +29,7 @@ from src.nlp.topics import write_parquet_rows
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--proposal", type=Path, default=Path("SPECIFIC_TOPICS_PROPOSAL.md"))
+    parser.add_argument("--proposal", type=Path, default=DEFAULT_PROPOSAL)
     parser.add_argument("--input-dir", type=Path, default=Path("data/nlp"))
     parser.add_argument("--output-dir", type=Path, default=Path("data/nlp/curated"))
     parser.add_argument(

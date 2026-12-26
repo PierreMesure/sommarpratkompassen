@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 
 from src.whisper.quality import (
@@ -83,16 +83,10 @@ def main() -> None:
             changed_files += 1
 
     boilerplate_reasons = Counter(
-        reason
-        for item in files
-        for match in item["boilerplate"]
-        for reason in match["reasons"]
+        reason for item in files for match in item["boilerplate"] for reason in match["reasons"]
     )
     artifact_reasons = Counter(
-        reason
-        for item in files
-        for match in item["artifacts"]
-        for reason in match["reasons"]
+        reason for item in files for match in item["artifacts"] for reason in match["reasons"]
     )
     report = {
         "transcript_files": transcript_files,

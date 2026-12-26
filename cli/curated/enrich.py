@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
-from src.nlp.curated import parse_curated_topic_proposal
+from src.nlp.curated import DEFAULT_PROPOSAL, parse_curated_topic_proposal
 
 
 class TopicGuidance(BaseModel):
@@ -35,7 +35,7 @@ class TopicGuidanceBatch(BaseModel):
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--proposal", type=Path, default=Path("SPECIFIC_TOPICS_PROPOSAL.md"))
+    parser.add_argument("--proposal", type=Path, default=DEFAULT_PROPOSAL)
     parser.add_argument("--output", type=Path, default=Path("data/nlp/curated/topic_guidance.json"))
     parser.add_argument("--model", default="gpt-5.6-luna")
     parser.add_argument("--batch-size", type=int, default=12)
@@ -53,11 +53,14 @@ def main() -> None:
     if args.output.exists():
         previous = json.loads(args.output.read_text(encoding="utf-8"))
         completed = {
-            row["topic_id"]: TopicGuidance.model_validate(row)
-            for row in previous.get("topics", [])
+            row["topic_id"]: TopicGuidance.model_validate(row) for row in previous.get("topics", [])
         }
     for start in range(0, len(source), args.batch_size):
-        batch = [topic for topic in source[start:start + args.batch_size] if topic.topic_id not in completed]
+        batch = [
+            topic
+            for topic in source[start : start + args.batch_size]
+            if topic.topic_id not in completed
+        ]
         if not batch:
             continue
         source_rows = [
@@ -98,7 +101,9 @@ För varje ämne:
         )
         parsed = response.output_parsed
         if parsed is None:
-            raise RuntimeError(f"No structured guidance returned for batch {start // args.batch_size + 1}")
+            raise RuntimeError(
+                f"No structured guidance returned for batch {start // args.batch_size + 1}"
+            )
         expected = {topic.topic_id for topic in batch}
         actual = [topic.topic_id for topic in parsed.topics]
         if set(actual) != expected or len(actual) != len(set(actual)):
@@ -109,11 +114,16 @@ För varje ämne:
             json.dumps(
                 {
                     "model": args.model,
-                    "topics": [completed[topic.topic_id].model_dump() for topic in source if topic.topic_id in completed],
+                    "topics": [
+                        completed[topic.topic_id].model_dump()
+                        for topic in source
+                        if topic.topic_id in completed
+                    ],
                 },
                 ensure_ascii=False,
                 indent=2,
-            ) + "\n",
+            )
+            + "\n",
             encoding="utf-8",
         )
         print(f"Prepared {len(completed)}/{len(source)} topic definitions")

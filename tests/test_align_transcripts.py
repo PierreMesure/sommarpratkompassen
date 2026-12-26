@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from align_transcripts import read_transcript, save_alignment, validate_alignment
+from cli.transcripts.align import read_transcript, save_alignment, validate_alignment
 
 
 def sample():
@@ -79,7 +79,7 @@ def test_alignment_restores_punctuation_after_punkt_split(monkeypatch):
     import nltk.data
     import whispermlx
 
-    from align_transcripts import align_segments
+    from cli.transcripts.align import align_segments
 
     original = [{"text": "En ljusblixt.!", "start": 0.0, "end": 1.5}]
     splitter = SimpleNamespace(span_tokenize=lambda text: [(0, 13), (13, 14)])

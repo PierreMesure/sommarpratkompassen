@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-from dataclasses import asdict, dataclass
-from pathlib import Path
 import json
 import re
 import unicodedata
+from collections import defaultdict
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Mapping, Sequence
 
 import numpy as np
 
-
+DEFAULT_PROPOSAL = Path("docs/proposals/specific-topics.md")
 TOPIC_PATTERN = re.compile(
     r"^- \*\*(?P<label>.+?)\*\* — (?P<description>.+?) "
     r"_\(raw: (?P<raw_ids>[0-9, ]+)\)_$"
@@ -62,9 +62,7 @@ def parse_curated_topic_proposal(path: Path) -> list[CuratedTopic]:
                 topic_id=topic_id,
                 label=label,
                 description=match.group("description").rstrip("."),
-                raw_topic_ids=tuple(
-                    int(value) for value in match.group("raw_ids").split(", ")
-                ),
+                raw_topic_ids=tuple(int(value) for value in match.group("raw_ids").split(", ")),
             )
         )
     if not topics:
@@ -141,11 +139,7 @@ def assign_chunk_topics(
         raise ValueError("Every curated topic needs exactly one embedding")
     if len(topics) < 2:
         raise ValueError("At least two topics are required to calculate a winner margin")
-    if (
-        min_winner_margin < 0
-        or supporting_min_winner_margin < 0
-        or secondary_max_score_gap < 0
-    ):
+    if min_winner_margin < 0 or supporting_min_winner_margin < 0 or secondary_max_score_gap < 0:
         raise ValueError("Score margins cannot be negative")
     negative_vectors: np.ndarray | None = None
     if negative_embeddings is not None:
@@ -162,13 +156,12 @@ def assign_chunk_topics(
     candidate_indices = np.argpartition(similarities, kth=-2, axis=1)[:, -2:]
     rows: list[dict] = []
     decisions: list[dict] = []
-    for chunk_index, topic_indices in enumerate(candidate_indices):
-        selected = sorted(
+    for chunk_index, topic_indices in enumerate(candidate_indices.tolist()):
+        best_index, runner_up_index = sorted(
             topic_indices,
             key=lambda index: float(similarities[chunk_index, index]),
             reverse=True,
         )
-        best_index, runner_up_index = selected
         best_topic = topics[best_index]
         runner_up_topic = topics[runner_up_index]
         best_score = float(similarities[chunk_index, best_index])
@@ -180,9 +173,7 @@ def assign_chunk_topics(
             else None
         )
         negative_margin = (
-            best_score - negative_similarity
-            if negative_similarity is not None
-            else None
+            best_score - negative_similarity if negative_similarity is not None else None
         )
         required_similarity = float(topic_floors.get(best_topic.topic_id, min_similarity))
         passes_negative_boundary = (
@@ -190,17 +181,11 @@ def assign_chunk_topics(
             or negative_margin is None
             or negative_margin >= min_negative_margin
         )
-        passes_winner_margin = (
-            winner_margin >= min_winner_margin
-            or (
-                accept_ambiguous_above is not None
-                and best_score >= accept_ambiguous_above
-            )
+        passes_winner_margin = winner_margin >= min_winner_margin or (
+            accept_ambiguous_above is not None and best_score >= accept_ambiguous_above
         )
         strong_accepted = (
-            best_score >= required_similarity
-            and passes_winner_margin
-            and passes_negative_boundary
+            best_score >= required_similarity and passes_winner_margin and passes_negative_boundary
         )
         supporting_accepted = (
             not strong_accepted
@@ -210,11 +195,10 @@ def assign_chunk_topics(
             and passes_negative_boundary
         )
         accepted = strong_accepted or supporting_accepted
-        evidence_tier = "strong" if strong_accepted else "supporting" if supporting_accepted else None
-        if (
-            supporting_min_similarity is not None
-            and best_score < supporting_min_similarity
-        ):
+        evidence_tier = (
+            "strong" if strong_accepted else "supporting" if supporting_accepted else None
+        )
+        if supporting_min_similarity is not None and best_score < supporting_min_similarity:
             rejection_reason = "below_supporting_threshold"
         elif supporting_min_similarity is None and best_score < required_similarity:
             rejection_reason = "below_topic_threshold"
@@ -275,10 +259,7 @@ def assign_chunk_topics(
                 secondary_min_similarity,
                 float(topic_floors.get(runner_up_topic.topic_id, min_similarity)),
             )
-            if (
-                runner_up_score >= runner_up_floor
-                and winner_margin <= secondary_max_score_gap
-            ):
+            if runner_up_score >= runner_up_floor and winner_margin <= secondary_max_score_gap:
                 rows.append(
                     {
                         **common,
@@ -316,18 +297,14 @@ def aggregate_episode_topics(
         evidence_words = sum(int(row["word_count"]) for row in evidence)
         coverage = evidence_words / max(episode_words[episode_id], 1)
         strong_chunk_count = sum(
-            str(row.get("evidence_tier", "strong")) in {"strong", "secondary"}
-            for row in evidence
+            str(row.get("evidence_tier", "strong")) in {"strong", "secondary"} for row in evidence
         )
         max_similarity = max(float(row["similarity"]) for row in evidence)
         passes_strong_rule = (
             strong_chunk_count >= 1
             and evidence_words >= min_evidence_words
             and coverage >= min_coverage
-            and (
-                len(evidence) >= 2
-                or max_similarity >= single_chunk_min_similarity
-            )
+            and (len(evidence) >= 2 or max_similarity >= single_chunk_min_similarity)
         )
         passes_supporting_rule = (
             len(evidence) >= min_supporting_chunks
@@ -336,9 +313,10 @@ def aggregate_episode_topics(
         )
         if not passes_strong_rule and not passes_supporting_rule:
             continue
-        mean_similarity = sum(
-            float(row["similarity"]) * int(row["word_count"]) for row in evidence
-        ) / evidence_words
+        mean_similarity = (
+            sum(float(row["similarity"]) * int(row["word_count"]) for row in evidence)
+            / evidence_words
+        )
         rows.append(
             {
                 "sr_episode_id": episode_id,
@@ -351,9 +329,9 @@ def aggregate_episode_topics(
                 "mean_similarity": mean_similarity,
                 "max_similarity": max_similarity,
                 "score": coverage * mean_similarity,
-                "representative_excerpt": max(
-                    evidence, key=lambda row: float(row["similarity"])
-                )["excerpt"],
+                "representative_excerpt": max(evidence, key=lambda row: float(row["similarity"]))[
+                    "excerpt"
+                ],
             }
         )
     by_episode: dict[int, list[dict]] = defaultdict(list)
@@ -391,10 +369,7 @@ def sample_topic_calibration_candidates(
         selected_ids: set[str] = set()
         for lower, upper in score_bands:
             candidates = sorted(
-                (
-                    row for row in topic_rows
-                    if lower <= float(row["best_similarity"]) < upper
-                ),
+                (row for row in topic_rows if lower <= float(row["best_similarity"]) < upper),
                 key=lambda row: (float(row["best_similarity"]), str(row["chunk_id"])),
             )
             if len(candidates) <= per_score_band:

@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as pq
-from bertopic import BERTopic
 
 from src.nlp.frontend import write_topic_frontend_json
 from src.nlp.topics import build_openai_representation, write_parquet_rows
@@ -52,6 +51,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     chunk_rows = pq.read_table(args.input_dir / "chunk_topics.parquet").to_pylist()
     topic_rows = pq.read_table(args.input_dir / "topics.parquet").to_pylist()
+    from bertopic import BERTopic
+
     model = BERTopic.load(args.input_dir / "bertopic_model")
     # Outliers and explicitly low-quality clusters remain available in the raw
     # model, but should not consume editorial labelling calls or enter the UI.
@@ -60,7 +61,7 @@ def main() -> None:
         for row in topic_rows
         if int(row["topic_id"]) != -1 and not row.get("is_low_quality")
     ]
-    selected_ids = topic_ids[args.offset:]
+    selected_ids = topic_ids[args.offset :]
     if args.topic_ids is not None:
         requested = set(args.topic_ids)
         unknown = requested - set(topic_ids)
@@ -68,7 +69,7 @@ def main() -> None:
             raise ValueError(f"Unknown or excluded topic IDs: {sorted(unknown)}")
         selected_ids = [topic_id for topic_id in topic_ids if topic_id in requested]
     elif args.limit is not None:
-        selected_ids = selected_ids[:args.limit]
+        selected_ids = selected_ids[: args.limit]
     if not selected_ids:
         logging.info("No topics selected at offset %d", args.offset)
         return
@@ -120,7 +121,10 @@ def main() -> None:
         )
     logging.info(
         "Wrote labels for %d topics (%d–%d) to %s",
-        len(selected_ids), selected_ids[0], selected_ids[-1], args.output,
+        len(selected_ids),
+        selected_ids[0],
+        selected_ids[-1],
+        args.output,
     )
 
 

@@ -1,7 +1,6 @@
 """Sequentially transcribe every retained Sommar/Vinter episode.
 
-Existing transcripts are skipped by ``transcribe.py``, so this command is safe
-to interrupt and resume.
+Existing transcripts are skipped, so interrupted runs can resume.
 """
 
 from __future__ import annotations
@@ -22,7 +21,8 @@ from src.whisper.quality import (
     transcript_artifacts,
 )
 from src.whisper.transcribe import WhisperMLXSession
-from transcribe import (
+
+from .transcribe import (
     DEFAULT_ALIGNMENT_MODEL_DIR,
     DEFAULT_MLX_MODEL_PATH,
     DEFAULT_TRANSCRIPTS_DIR,
@@ -63,10 +63,11 @@ def run_worker(episodes: list[dict], start: int, end: int) -> None:
 
     total = len(episodes)
     faulty_dir = DEFAULT_TRANSCRIPTS_DIR / "faulty"
-    retrying_episode_ids = {
-        path.stem.split("-", maxsplit=1)[0]
-        for path in faulty_dir.rglob("*.json")
-    } if faulty_dir.exists() else set()
+    retrying_episode_ids = (
+        {path.stem.split("-", maxsplit=1)[0] for path in faulty_dir.rglob("*.json")}
+        if faulty_dir.exists()
+        else set()
+    )
     for index, episode in enumerate(episodes[start:end], start=start + 1):
         episode_id = episode["sr_episode_id"]
         print(f"[{index}/{total}] Episode {episode_id}", flush=True)
@@ -79,15 +80,17 @@ def run_worker(episodes: list[dict], start: int, end: int) -> None:
         download_file(episode["mp3_url"], audio_path)
         print(f"INFO Transcribing {episode.get('source_title', episode_id)}", flush=True)
         transcript = session.transcribe(audio_path)
-        transcript.setdefault("sommar_i_parquet", {}).update({
-            "audio_path": str(audio_path),
-            "engine": "whispermlx (reused MLX ASR + Silero VAD)",
-            "model_path": str(model_path),
-            "episode_id": episode_id,
-            "episode_url": episode.get("episode_url"),
-            "mp3_url": episode.get("mp3_url"),
-            "source_title": episode.get("source_title"),
-        })
+        transcript.setdefault("sommar_i_parquet", {}).update(
+            {
+                "audio_path": str(audio_path),
+                "engine": "whispermlx (reused MLX ASR + Silero VAD)",
+                "model_path": str(model_path),
+                "episode_id": episode_id,
+                "episode_url": episode.get("episode_url"),
+                "mp3_url": episode.get("mp3_url"),
+                "source_title": episode.get("source_title"),
+            }
+        )
         artifacts = transcript_artifacts(transcript)
         if artifacts:
             transcript["sommar_i_parquet"]["artifacts"] = artifacts
@@ -117,11 +120,7 @@ def main() -> None:
     if args.manifest is not None:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
         episode_ids = {int(row["episode_id"]) for row in manifest["episodes"]}
-        episodes = [
-            episode
-            for episode in episodes
-            if int(episode["sr_episode_id"]) in episode_ids
-        ]
+        episodes = [episode for episode in episodes if int(episode["sr_episode_id"]) in episode_ids]
         if len(episodes) != len(episode_ids):
             raise ValueError("Manifest contains episode IDs absent from the episode table.")
     total = len(episodes)
@@ -131,7 +130,6 @@ def main() -> None:
         run_worker(episodes, args.worker_start, args.worker_end)
         return
 
-    script_path = Path(__file__).resolve()
     for start in range(0, total, args.episodes_per_worker):
         end = min(start + args.episodes_per_worker, total)
         batch_number = start // args.episodes_per_worker + 1
@@ -140,7 +138,9 @@ def main() -> None:
             (DEFAULT_TRANSCRIPTS_DIR / f"{episode['sr_episode_id']}.json").exists()
             for episode in episodes[start:end]
         ):
-            logging.info("Skipping worker %s/%s; all transcripts already exist", batch_number, batch_count)
+            logging.info(
+                "Skipping worker %s/%s; all transcripts already exist", batch_number, batch_count
+            )
             continue
         logging.info(
             "Starting worker %s/%s for episodes %s-%s",
@@ -152,7 +152,8 @@ def main() -> None:
         subprocess.run(
             [
                 sys.executable,
-                str(script_path),
+                "-m",
+                "cli.transcripts.batch",
                 "--episodes-path",
                 str(args.episodes_path),
                 "--episodes-per-worker",
@@ -167,7 +168,9 @@ def main() -> None:
             start_new_session=True,
             check=True,
         )
-        logging.info("Worker %s/%s finished; its MLX memory has been released", batch_number, batch_count)
+        logging.info(
+            "Worker %s/%s finished; its MLX memory has been released", batch_number, batch_count
+        )
 
 
 if __name__ == "__main__":

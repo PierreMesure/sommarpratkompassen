@@ -1,4 +1,4 @@
-"""Download the SR archive and write the MVP dataset as Parquet."""
+"""Build the SR archive tables and website data."""
 
 from __future__ import annotations
 
@@ -26,8 +26,8 @@ from src.utils.write import (
 )
 from src.wd.download import download_season_participants, download_speaker_metadata
 from src.wd.parse import (
-    attach_episode_speakers,
     attach_episode_speaker_ages,
+    attach_episode_speakers,
     build_speaker_records,
     enrich_speakers_with_wikidata,
     parse_speaker_metadata,
@@ -35,9 +35,7 @@ from src.wd.parse import (
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Download Sommar & Vinter i P1 episodes from SR."
-    )
+    parser = argparse.ArgumentParser(description="Download Sommar & Vinter i P1 episodes from SR.")
     parser.add_argument(
         "--output",
         type=Path,
@@ -148,11 +146,7 @@ def main() -> None:
 
     metadata = (
         download_speaker_metadata(
-            [
-                speaker["wikidata_id"]
-                for speaker in speaker_appearances
-                if speaker["wikidata_id"]
-            ],
+            [speaker["wikidata_id"] for speaker in speaker_appearances if speaker["wikidata_id"]],
             force_refresh=args.refresh_wikidata,
         )
         if not args.skip_wikidata
@@ -186,8 +180,7 @@ def main() -> None:
 
     episodes_by_id = {episode["sr_episode_id"]: episode for episode in episode_rows}
     enriched_appearances = [
-        {**episodes_by_id[speaker["sr_episode_id"]], **speaker}
-        for speaker in speaker_appearances
+        {**episodes_by_id[speaker["sr_episode_id"]], **speaker} for speaker in speaker_appearances
     ]
     appearances_output = write_parquet(
         enriched_appearances,

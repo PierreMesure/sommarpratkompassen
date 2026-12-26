@@ -50,8 +50,12 @@ class TopicAssignments(BaseModel):
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=Path("data/nlp/topics_labeled.parquet"))
-    parser.add_argument("--output", type=Path, default=Path("data/nlp/topic_hierarchy_proposal.parquet"))
-    parser.add_argument("--json-output", type=Path, default=Path("data/nlp/topic_hierarchy_proposal.json"))
+    parser.add_argument(
+        "--output", type=Path, default=Path("data/nlp/topic_hierarchy_proposal.parquet")
+    )
+    parser.add_argument(
+        "--json-output", type=Path, default=Path("data/nlp/topic_hierarchy_proposal.json")
+    )
     parser.add_argument("--model", default="gpt-5.6-luna")
     return parser.parse_args()
 
@@ -93,7 +97,10 @@ Kluster:
     response = client.responses.parse(
         model=args.model,
         input=[
-            {"role": "system", "content": "Du skapar försiktiga, granskningsbara svenska ämnestaxonomier."},
+            {
+                "role": "system",
+                "content": "Du skapar försiktiga, granskningsbara svenska ämnestaxonomier.",
+            },
             {"role": "user", "content": taxonomy_prompt},
         ],
         text_format=HierarchyProposal,
@@ -110,8 +117,9 @@ Kluster:
     assignments: dict[int, TopicAssignment] = {}
     batch_size = 24
     for start in range(0, len(source), batch_size):
-        batch = source[start:start + batch_size]
-        assignment_prompt = """Fördela varje av följande finskaliga ämneskluster
+        batch = source[start : start + batch_size]
+        assignment_prompt = (
+            """Fördela varje av följande finskaliga ämneskluster
 till exakt en av de givna överordnade etiketterna. Om ett kluster mest består
 av sångtext, programavslut/radioprat eller osammanhängande brus: välj null som
 parent_label och status 'excluded'. I övriga fall väljer du en etikett exakt
@@ -119,13 +127,18 @@ som den är skriven och status 'candidate'. Returnera varje input-ID exakt en
 gång.
 
 Överordnade etiketter:
-""" + json.dumps(parent_labels, ensure_ascii=False) + "\n\nKluster:\n" + json.dumps(
-            batch, ensure_ascii=False, separators=(",", ":")
+"""
+            + json.dumps(parent_labels, ensure_ascii=False)
+            + "\n\nKluster:\n"
+            + json.dumps(batch, ensure_ascii=False, separators=(",", ":"))
         )
         assignment_response = client.responses.parse(
             model=args.model,
             input=[
-                {"role": "system", "content": "Du är en noggrann svensk redaktör som klassificerar ämneskluster."},
+                {
+                    "role": "system",
+                    "content": "Du är en noggrann svensk redaktör som klassificerar ämneskluster.",
+                },
                 {"role": "user", "content": assignment_prompt},
             ],
             text_format=TopicAssignments,
@@ -133,7 +146,9 @@ gång.
         )
         parsed = assignment_response.output_parsed
         if parsed is None:
-            raise RuntimeError(f"No structured assignments returned for batch {start // batch_size + 1}.")
+            raise RuntimeError(
+                f"No structured assignments returned for batch {start // batch_size + 1}."
+            )
         expected_batch = {entry["id"] for entry in batch}
         actual_batch = [assignment.topic_id for assignment in parsed.assignments]
         if set(actual_batch) != expected_batch or len(actual_batch) != len(set(actual_batch)):

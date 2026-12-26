@@ -6,10 +6,12 @@ import argparse
 import json
 import os
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import Any
 
-from transcribe import DEFAULT_ALIGNMENT_MODEL_DIR, DEFAULT_TRANSCRIPTS_DIR
+from .transcribe import DEFAULT_ALIGNMENT_MODEL_DIR, DEFAULT_TRANSCRIPTS_DIR
 
 
 def read_transcript(source: bytes) -> dict:
@@ -20,19 +22,21 @@ def read_transcript(source: bytes) -> dict:
 def align_segments(segments, model, info, audio, progress):
     import whispermlx
     from nltk.data import load
+    from whispermlx.schema import SingleSegment
 
     splitter = load("tokenizers/punkt_tab/swedish.pickle")
-    prepared = []
+    prepared: list[SingleSegment] = []
     for segment in segments:
         text = segment["text"]
         # Punkt can split a token between adjacent punctuation marks. All
         # these symbols map to the same wildcard in Swedish wav2vec2.
-        if any(text[end:end + 1].strip() for _, end in splitter.span_tokenize(text)):
+        if any(text[end : end + 1].strip() for _, end in splitter.span_tokenize(text)):
             text = re.sub(r"[.!?](?=[^\w\s])", "¤", text)
         prepared.append({**segment, "text": text})
 
-    aligned = whispermlx.align(prepared, model, info, str(audio), device="cpu",
-                               progress_callback=progress)
+    aligned = whispermlx.align(
+        prepared, model, info, str(audio), device="cpu", progress_callback=progress
+    )
     if prepared != segments:
         # Check the masked words before restoring the exact original tokens.
         validate_alignment({"segments": prepared}, aligned)
@@ -69,16 +73,14 @@ def mps_aligner(model):
     return predict
 
 
-def validate_alignment(original: dict, aligned: dict) -> None:
+def validate_alignment(original: dict, aligned: Mapping[str, Any]) -> None:
     """Reject dropped text, missing words and inconsistent or out-of-order times."""
     tokens = [w for s in original["segments"] for w in s["text"].split()]
     segments = aligned["segments"]
     words = aligned["word_segments"]
     if not tokens or tokens != [w for s in segments for w in s["text"].split()]:
         raise ValueError("Alignment changed the transcript text")
-    if tokens != [w["word"] for w in words] or words != [
-        w for s in segments for w in s["words"]
-    ]:
+    if tokens != [w["word"] for w in words] or words != [w for s in segments for w in s["words"]]:
         raise ValueError("Word list does not match the original transcript")
 
     previous = 0
@@ -88,7 +90,7 @@ def validate_alignment(original: dict, aligned: dict) -> None:
         previous = word["end"]
 
 
-def save_alignment(path: Path, source: bytes, aligned: dict, model_name: str) -> None:
+def save_alignment(path: Path, source: bytes, aligned: Mapping[str, Any], model_name: str) -> None:
     transcript = read_transcript(source)
     validate_alignment(transcript, aligned)
     transcript.update(aligned)

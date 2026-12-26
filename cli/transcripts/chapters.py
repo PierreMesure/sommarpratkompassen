@@ -21,7 +21,6 @@ from src.nlp.chapters import (
     transcript_text,
 )
 
-
 MODEL = "gpt-5.6-luna"
 BOUNDARY_SYSTEM_PROMPT = """Du är redaktör för Sommar i P1 och Vinter i P1,
 svenska radioprogram där en värd berättar personligt mellan musikinslag.
@@ -79,7 +78,9 @@ def main() -> None:
 
     transcript_path = args.transcripts_dir / f"{args.episode_id}.json"
     payload = json.loads(transcript_path.read_text(encoding="utf-8"))
-    segments = [segment for segment in payload.get("segments", []) if str(segment.get("text") or "").strip()]
+    segments = [
+        segment for segment in payload.get("segments", []) if str(segment.get("text") or "").strip()
+    ]
     text = transcript_text(segments)
     if len(text) > args.max_input_characters:
         raise ValueError(
@@ -93,7 +94,9 @@ def main() -> None:
 
     client = OpenAI()
     metadata = payload.get("sommar_i_parquet") or {}
-    logging.info("Planning chapter boundaries for %s", metadata.get("source_title") or args.episode_id)
+    logging.info(
+        "Planning chapter boundaries for %s", metadata.get("source_title") or args.episode_id
+    )
     plan = parse_response(
         client,
         model=args.model,
@@ -109,7 +112,7 @@ def main() -> None:
     ranges = chapter_segment_ranges(len(segments), boundaries)
     chapters: list[dict[str, Any]] = []
     for index, (start_index, end_index) in enumerate(ranges, start=1):
-        chapter_segments = segments[start_index:end_index + 1]
+        chapter_segments = segments[start_index : end_index + 1]
         chapter_text = transcript_text(chapter_segments)
         logging.info("Labelling chapter %d/%d", index, len(ranges))
         labels = parse_response(
@@ -124,7 +127,8 @@ def main() -> None:
                 "chapter_index": index,
                 "start_seconds": float(chapter_segments[0]["start"]),
                 "end_seconds": float(chapter_segments[-1]["end"]),
-                "duration_seconds": float(chapter_segments[-1]["end"]) - float(chapter_segments[0]["start"]),
+                "duration_seconds": float(chapter_segments[-1]["end"])
+                - float(chapter_segments[0]["start"]),
                 "word_count": len(chapter_text.split()),
                 "text": chapter_text,
                 **labels.model_dump(),
@@ -142,7 +146,9 @@ def main() -> None:
         "chapters": chapters,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    output_path.write_text(
+        json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     logging.info("Wrote %d labelled chapters to %s", len(chapters), output_path)
 
 

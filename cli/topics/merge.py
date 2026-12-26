@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from src.nlp.frontend import write_curated_topic_frontend_json
 from src.nlp.manual_hierarchy import (
     EXCLUDED,
     MANUAL_EPISODE_TOPICS,
@@ -20,16 +22,29 @@ from src.nlp.manual_hierarchy import (
     TOPIC_EVIDENCE_RULES,
     validate,
 )
-from src.nlp.frontend import write_curated_topic_frontend_json
 from src.nlp.topics import write_parquet_rows
+
+
+@dataclass
+class TopicStats:
+    chunks: int = 0
+    words: int = 0
+    episodes: set[int] = field(default_factory=set)
+
+
+@dataclass
+class EpisodeStats:
+    chunks: int = 0
+    words: int = 0
+    source_title: str = ""
+    representative: dict | None = None
+    reviewed: bool = False
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, default=Path("data/nlp/k500"))
-    parser.add_argument(
-        "--output-dir", type=Path, default=Path("data/nlp/k500/hierarchy")
-    )
+    parser.add_argument("--output-dir", type=Path, default=Path("data/nlp/k500/hierarchy"))
     return parser.parse_args()
 
 
@@ -44,12 +59,9 @@ def evidence_allows(topic_id: str, rows: list[dict]) -> bool:
     if not rule:
         return True
     text = " ".join(str(row.get("text") or "").lower() for row in rows)
-    terms = [str(term).lower() for term in rule.get("terms", [])]
+    terms = [term.lower() for term in rule["terms"]]
     distinct_terms = sum(term in text for term in terms)
-    return (
-        len(rows) >= int(rule.get("min_chunks", 1))
-        and distinct_terms >= int(rule.get("min_distinct_terms", 1))
-    )
+    return len(rows) >= rule["min_chunks"] and distinct_terms >= rule["min_distinct_terms"]
 
 
 def main() -> None:
@@ -99,40 +111,32 @@ def main() -> None:
     candidate_groups: dict[tuple[int, str], list[dict]] = defaultdict(list)
     for row in candidate_chunks:
         candidate_groups[(int(row["sr_episode_id"]), str(row["topic_id"]))].append(row)
-    allowed = {
-        key for key, rows in candidate_groups.items() if evidence_allows(key[1], rows)
-    }
+    allowed = {key for key, rows in candidate_groups.items() if evidence_allows(key[1], rows)}
     specific_chunks = [
         row
         for row in candidate_chunks
         if (int(row["sr_episode_id"]), str(row["topic_id"])) in allowed
     ]
 
-    topic_stats: dict[str, dict[str, object]] = defaultdict(
-        lambda: {"chunks": 0, "episodes": set(), "words": 0}
-    )
-    episode_stats: dict[tuple[int, str], dict[str, object]] = defaultdict(
-        lambda: {"chunks": 0, "words": 0, "source_title": "", "representative": None}
-    )
+    topic_stats = defaultdict(TopicStats)
+    episode_stats = defaultdict(EpisodeStats)
     for chunk in specific_chunks:
         episode_id = int(chunk["sr_episode_id"])
         specific_id = str(chunk["topic_id"])
         words = int(chunk.get("word_count") or 0)
         stats = topic_stats[specific_id]
-        stats["chunks"] = int(stats["chunks"]) + 1
-        stats["words"] = int(stats["words"]) + words
-        episodes = stats["episodes"]
-        assert isinstance(episodes, set)
-        episodes.add(episode_id)
+        stats.chunks += 1
+        stats.words += words
+        stats.episodes.add(episode_id)
         episode = episode_stats[(episode_id, specific_id)]
         if chunk["chunk_id"] in REVIEWED_CHUNK_TOPICS:
-            episode["reviewed"] = True
-        episode["chunks"] = int(episode["chunks"]) + 1
-        episode["words"] = int(episode["words"]) + words
-        episode["source_title"] = str(chunk.get("source_title") or "")
-        representative = episode["representative"]
+            episode.reviewed = True
+        episode.chunks += 1
+        episode.words += words
+        episode.source_title = str(chunk.get("source_title") or "")
+        representative = episode.representative
         if representative is None or words > int(representative.get("word_count") or 0):
-            episode["representative"] = chunk
+            episode.representative = chunk
 
     # Add only the two transcript-reviewed historical exceptions.  These do
     # not alter raw chunk membership and are marked explicitly below.
@@ -141,9 +145,7 @@ def main() -> None:
             if topic_id not in SPECIFIC_TOPICS:
                 raise ValueError(f"Unknown manual topic {topic_id!r}")
             stats = topic_stats[topic_id]
-            episodes = stats["episodes"]
-            assert isinstance(episodes, set)
-            episodes.add(int(episode_id))
+            stats.episodes.add(int(episode_id))
 
     specific_rows = []
     raw_mapping_rows = []
@@ -157,9 +159,9 @@ def main() -> None:
                 "broad_topic_id": broad_ids[str(topic["broad"])],
                 "broad_topic_label": str(topic["broad"]),
                 "raw_topic_ids": raw_ids,
-                "chunk_count": int(stats["chunks"]),
-                "episode_count": len(stats["episodes"]),
-                "word_count": int(stats["words"]),
+                "chunk_count": stats.chunks,
+                "episode_count": len(stats.episodes),
+                "word_count": stats.words,
             }
         )
         raw_mapping_rows.extend(
@@ -171,26 +173,26 @@ def main() -> None:
             for raw_id in raw_ids
         )
 
-    episode_rows = []
+    episode_rows: list[dict] = []
     by_episode: dict[int, list[dict]] = defaultdict(list)
     for (episode_id, topic_id), stats in episode_stats.items():
-        representative = stats["representative"]
+        representative = stats.representative
         assert isinstance(representative, dict)
-        words = int(stats["words"])
+        words = stats.words
         row = {
             "sr_episode_id": episode_id,
             "topic_id": topic_id,
             "topic_label": str(SPECIFIC_TOPICS[topic_id]["label"]),
             "broad_topic_id": broad_ids[str(SPECIFIC_TOPICS[topic_id]["broad"])],
             "broad_topic_label": str(SPECIFIC_TOPICS[topic_id]["broad"]),
-            "chunk_count": int(stats["chunks"]),
+            "chunk_count": stats.chunks,
             "word_count": words,
             "share": words / episode_word_totals[episode_id],
             "representative_chunk_id": str(representative["chunk_id"]),
             "representative_start_seconds": float(representative["start_seconds"]),
             "representative_excerpt": str(representative["text"])[:500],
-            "source_title": str(stats["source_title"]),
-            "assignment_source": "transcript_review" if stats.get("reviewed") else "raw_cluster",
+            "source_title": stats.source_title,
+            "assignment_source": "transcript_review" if stats.reviewed else "raw_cluster",
         }
         by_episode[episode_id].append(row)
     for rows in by_episode.values():
@@ -233,9 +235,7 @@ def main() -> None:
     broad_rows = []
     for label, broad_id in broad_ids.items():
         children = [
-            topic_id
-            for topic_id, topic in SPECIFIC_TOPICS.items()
-            if topic["broad"] == label
+            topic_id for topic_id, topic in SPECIFIC_TOPICS.items() if topic["broad"] == label
         ]
         broad_rows.append(
             {
@@ -252,15 +252,13 @@ def main() -> None:
             }
         )
 
-    broad_episode_stats: dict[tuple[int, str], dict[str, object]] = defaultdict(
-        lambda: {"chunks": 0, "words": 0, "source_title": ""}
-    )
+    broad_episode_stats = defaultdict(EpisodeStats)
     for row in episode_rows:
         key = (int(row["sr_episode_id"]), str(row["broad_topic_id"]))
         stats = broad_episode_stats[key]
-        stats["chunks"] = int(stats["chunks"]) + int(row["chunk_count"])
-        stats["words"] = int(stats["words"]) + int(row["word_count"])
-        stats["source_title"] = str(row["source_title"])
+        stats.chunks += int(row["chunk_count"])
+        stats.words += int(row["word_count"])
+        stats.source_title = str(row["source_title"])
     broad_episode_rows = [
         {
             "sr_episode_id": episode_id,
@@ -268,10 +266,10 @@ def main() -> None:
             "broad_topic_label": next(
                 row["label"] for row in broad_rows if row["broad_topic_id"] == broad_id
             ),
-            "chunk_count": int(stats["chunks"]),
-            "word_count": int(stats["words"]),
-            "share": int(stats["words"]) / episode_word_totals[episode_id],
-            "source_title": str(stats["source_title"]),
+            "chunk_count": stats.chunks,
+            "word_count": stats.words,
+            "share": stats.words / episode_word_totals[episode_id],
+            "source_title": stats.source_title,
         }
         for (episode_id, broad_id), stats in broad_episode_stats.items()
     ]

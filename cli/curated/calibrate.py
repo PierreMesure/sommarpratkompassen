@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 import json
 import os
+from collections import defaultdict
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -14,6 +14,7 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 
 from src.nlp.curated import (
+    DEFAULT_PROPOSAL,
     apply_topic_guidance,
     estimate_topic_threshold,
     parse_curated_topic_proposal,
@@ -38,7 +39,7 @@ class CalibrationBatch(BaseModel):
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--proposal", type=Path, default=Path("SPECIFIC_TOPICS_PROPOSAL.md"))
+    parser.add_argument("--proposal", type=Path, default=DEFAULT_PROPOSAL)
     parser.add_argument(
         "--guidance",
         type=Path,
@@ -90,13 +91,12 @@ def main() -> None:
     if args.reviews.exists():
         previous = json.loads(args.reviews.read_text(encoding="utf-8"))
         completed = {
-            row["topic_id"]: TopicJudgment.model_validate(row)
-            for row in previous.get("topics", [])
+            row["topic_id"]: TopicJudgment.model_validate(row) for row in previous.get("topics", [])
         }
     pending_ids = [topic.topic_id for topic in topics if topic.topic_id not in completed]
     client = OpenAI()
     for start in range(0, len(pending_ids), args.batch_size):
-        batch_ids = pending_ids[start:start + args.batch_size]
+        batch_ids = pending_ids[start : start + args.batch_size]
         batch_payload = []
         expected_candidates: dict[str, set[str]] = {}
         for topic_id in batch_ids:
@@ -143,10 +143,14 @@ Underlag:
         )
         parsed = response.output_parsed
         if parsed is None:
-            raise RuntimeError(f"No structured calibration returned for batch {start // args.batch_size + 1}")
+            raise RuntimeError(
+                f"No structured calibration returned for batch {start // args.batch_size + 1}"
+            )
         actual_topics = {row.topic_id for row in parsed.topics}
         if actual_topics != set(batch_ids):
-            raise ValueError(f"Calibration topic mismatch: expected {batch_ids}, got {sorted(actual_topics)}")
+            raise ValueError(
+                f"Calibration topic mismatch: expected {batch_ids}, got {sorted(actual_topics)}"
+            )
         for row in parsed.topics:
             actual_candidates = {judgment.chunk_id for judgment in row.judgments}
             if actual_candidates != expected_candidates[row.topic_id]:
@@ -157,11 +161,16 @@ Underlag:
             json.dumps(
                 {
                     "model": args.model,
-                    "topics": [completed[topic.topic_id].model_dump() for topic in topics if topic.topic_id in completed],
+                    "topics": [
+                        completed[topic.topic_id].model_dump()
+                        for topic in topics
+                        if topic.topic_id in completed
+                    ],
                 },
                 ensure_ascii=False,
                 indent=2,
-            ) + "\n",
+            )
+            + "\n",
             encoding="utf-8",
         )
         print(f"Reviewed {len(completed)}/{len(topics)} topic boundaries")
@@ -195,7 +204,8 @@ Underlag:
             },
             ensure_ascii=False,
             indent=2,
-        ) + "\n",
+        )
+        + "\n",
         encoding="utf-8",
     )
     print(f"Wrote {len(thresholds)} reviewed topic thresholds to {args.output}")
