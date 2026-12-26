@@ -1,38 +1,30 @@
-from src.sr.download import EXCLUDED_IMAGE_URLS, download_episode_portraits
+import httpx
+
+from src.sr.download import PROGRAM_URL, download_episode_portraits
 
 
-def test_download_episode_portraits_replaces_excluded_image(monkeypatch) -> None:
-    excluded_url = next(iter(EXCLUDED_IMAGE_URLS))
-    episodes = [
-        {"id": 2815552, "imageurltemplate": excluded_url},
-        {"id": 1, "imageurltemplate": "https://example.test/portrait.jpg"},
-    ]
+def test_download_episode_portraits_replaces_program_artwork(monkeypatch) -> None:
+    wide = "https://example.test/wide.jpg"
+    square = "https://example.test/square.jpg"
+    portrait = "https://example.test/portrait.jpg"
 
-    class Response:
-        def raise_for_status(self):
-            pass
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path == httpx.URL(PROGRAM_URL).path:
+            program = {"programimagetemplate": square, "programimagetemplatewide": wide}
+            return httpx.Response(200, json={"program": program})
+        assert request.url.params["id"] in {"1", "2"}
+        image = portrait if request.url.params["id"] == "1" else wide
+        return httpx.Response(200, json={"item": {"imageSrc": image}})
 
-        def json(self):
-            return {"item": {"imageSrc": "https://example.test/niklas.jpg"}}
+    monkeypatch.setattr(
+        "src.sr.download.httpx.HTTPTransport", lambda **kwargs: httpx.MockTransport(respond)
+    )
+    result = download_episode_portraits([
+        {"id": 1, "imageurltemplate": wide},
+        {"id": 2, "imageurl": square + "?preset=api-default-square"},
+        {"id": 3, "imageurltemplate": portrait},
+    ])
 
-    class Client:
-        def __init__(self, **kwargs):
-            self.calls = []
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            pass
-
-        def get(self, url, params):
-            self.calls.append((url, params))
-            return Response()
-
-    monkeypatch.setattr("src.sr.download.httpx.Client", Client)
-
-    result = download_episode_portraits(episodes)
-
-    assert result[0]["imageurltemplate"] == "https://example.test/niklas.jpg"
-    assert result[0]["imageurl"] == "https://example.test/niklas.jpg"
-    assert result[1]["imageurltemplate"] == "https://example.test/portrait.jpg"
+    assert result[0]["imageurltemplate"] == result[0]["imageurl"] == portrait
+    assert result[1]["imageurltemplate"] is result[1]["imageurl"] is None
+    assert result[2] == {"id": 3, "imageurltemplate": portrait}

@@ -14,13 +14,9 @@ import httpx
 EPISODES_URL = "https://api.sr.se/api/v2/episodes/index"
 MUSIC_URL = "https://api.sr.se/api/v2/playlists/getplaylistbyepisodeid"
 PROGRAM_ID = 2071
+PROGRAM_URL = f"https://api.sr.se/api/v2/programs/{PROGRAM_ID}"
 USER_AGENT = "sommarpratkompassen/0.1"
 PLAYER_URL = "https://web-api.sr.se/v1/player/ondemand"
-EXCLUDED_IMAGE_URLS = frozenset(
-    {
-        "https://static-cdn.sr.se/images/2071/26c851eb-70be-4004-b06d-a7bcc792c959.jpg",
-    }
-)
 
 
 def download_episodes(
@@ -80,14 +76,8 @@ def download_episodes(
 
 
 def download_episode_portraits(episodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Replace known generic episode images with player-API portraits."""
-    selected = [
-        episode
-        for episode in episodes
-        if (episode.get("imageurltemplate") or episode.get("imageurl"))
-        in EXCLUDED_IMAGE_URLS
-    ]
-    if not selected:
+    """Replace seasonal programme artwork with player-API portraits."""
+    if not episodes:
         return episodes
 
     transport = httpx.HTTPTransport(retries=3)
@@ -97,18 +87,27 @@ def download_episode_portraits(episodes: list[dict[str, Any]]) -> list[dict[str,
         headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
         follow_redirects=True,
     ) as client:
-        for episode in selected:
+        # SR changes the programme artwork between Sommar and Vinter.
+        response = client.get(PROGRAM_URL, params={"format": "json"})
+        response.raise_for_status()
+        program = response.json()["program"]
+        artwork = {program["programimagetemplate"], program["programimagetemplatewide"]}
+
+        for episode in episodes:
+            current = episode.get("imageurltemplate") or episode.get("imageurl") or ""
+            if current and current.partition("?")[0] not in artwork:
+                continue
+
             response = client.get(
                 PLAYER_URL,
                 params={"id": int(episode["id"]), "type": "episode"},
             )
             response.raise_for_status()
-            image_url = response.json().get("item", {}).get("imageSrc")
-            if image_url:
-                episode["imageurltemplate"] = image_url
-                episode["imageurl"] = image_url
+            portrait = response.json()["item"].get("imageSrc") or ""
+            if portrait.partition("?")[0] in artwork:
+                portrait = ""
+            episode["imageurltemplate"] = episode["imageurl"] = portrait or None
 
-    logging.info("Downloaded portrait URLs for %d episodes", len(selected))
     return episodes
 
 
