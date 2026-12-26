@@ -163,7 +163,7 @@ canonical datasets directly from the repository on GitHub.
 `transcribe.py` downloads an episode MP3, then writes a timestamped JSON
 transcript under `data/transcripts/`. By default it uses the MLX q4 conversion
 of KBLab's Swedish KB-Whisper-large model, which runs directly on Apple
-silicon's Metal GPU and includes word timestamps.
+silicon's Metal GPU. By default it writes segment timestamps.
 
 Transcribe a complete episode by its `sr_episode_id`:
 
@@ -220,7 +220,36 @@ file containing an `episodes` array with `episode_id` values:
 uv run python transcribe_all.py --manifest data/transcripts/retry-manifest.json
 ```
 
+To add word timestamps after transcription, use the same manifest and keep
+the matching MP3s in `data/transcripts/audio/`:
+
+```sh
+uv run python align_transcripts.py --manifest data/transcripts/retry-manifest.json
+```
+
+The script uses Swedish wav2vec2 forced alignment on the existing text. It
+checks the words and timestamps before replacing each JSON file, saves the
+original in `data/transcripts/before-alignment/`, and skips files that already
+have word timestamps. The first run needs the alignment model and NLTK's
+sentence tokenizer. On Apple Silicon, pass `--device mps` to use the GPU.
+
 ## Transcript topic modelling
+
+The site uses the reviewed K500 hierarchy in `src/nlp/manual_hierarchy.py`
+(173 topics in 14 themes). The December 2026 update keeps the original
+1,978 episode records and assigns new chunks to the nearest saved K-means
+centres. Its combined data lives locally in `data/nlp/dec26/combined/`.
+With those local files available, rebuild the hierarchy for review with
+
+```sh
+uv run python merge_topic_hierarchy.py --input-dir data/nlp/dec26/combined \
+  --output-dir data/nlp/dec26/combined/hierarchy
+```
+
+Compare the resulting `topics.json` with `data/nlp/topics.json` before
+replacing the site data. The discovery and curated catalogue workflows
+below are separate experiments. Their default frontend outputs can overwrite
+the site's topic file.
 
 `topic_model.py` turns complete transcript JSON files into semantically coherent,
 timestamped chunks and fits an initial BERTopic model. By default it uses UMAP

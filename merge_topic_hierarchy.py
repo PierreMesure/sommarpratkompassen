@@ -1,8 +1,7 @@
 """Build the reviewed topic hierarchy from the 500-cluster BERTopic run.
 
-No model inference or semantic reassignment happens here. Every accepted
-chunk keeps its raw BERTopic membership, which is deterministically merged
-through the editorial configuration in :mod:`src.nlp.manual_hierarchy`.
+Every chunk keeps its raw BERTopic membership. The editorial hierarchy
+maps it to a display topic, including any reviewed per-chunk exceptions.
 """
 
 from __future__ import annotations
@@ -16,6 +15,7 @@ import pyarrow.parquet as pq
 from src.nlp.manual_hierarchy import (
     EXCLUDED,
     MANUAL_EPISODE_TOPICS,
+    REVIEWED_CHUNK_TOPICS,
     SPECIFIC_TOPICS,
     TOPIC_EVIDENCE_RULES,
     validate,
@@ -80,7 +80,9 @@ def main() -> None:
         episode_id = int(chunk["sr_episode_id"])
         words = int(chunk.get("word_count") or 0)
         episode_word_totals[episode_id] += words
-        specific_id = raw_to_specific.get(int(chunk["topic_id"]))
+        specific_id = REVIEWED_CHUNK_TOPICS.get(
+            chunk["chunk_id"], raw_to_specific.get(int(chunk["topic_id"]))
+        )
         if specific_id is None:
             continue
         topic = SPECIFIC_TOPICS[specific_id]
@@ -123,6 +125,8 @@ def main() -> None:
         assert isinstance(episodes, set)
         episodes.add(episode_id)
         episode = episode_stats[(episode_id, specific_id)]
+        if chunk["chunk_id"] in REVIEWED_CHUNK_TOPICS:
+            episode["reviewed"] = True
         episode["chunks"] = int(episode["chunks"]) + 1
         episode["words"] = int(episode["words"]) + words
         episode["source_title"] = str(chunk.get("source_title") or "")
@@ -186,7 +190,7 @@ def main() -> None:
             "representative_start_seconds": float(representative["start_seconds"]),
             "representative_excerpt": str(representative["text"])[:500],
             "source_title": str(stats["source_title"]),
-            "assignment_source": "raw_cluster",
+            "assignment_source": "transcript_review" if stats.get("reviewed") else "raw_cluster",
         }
         by_episode[episode_id].append(row)
     for rows in by_episode.values():

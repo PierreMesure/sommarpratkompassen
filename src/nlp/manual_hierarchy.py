@@ -1,9 +1,7 @@
 """Editorial hierarchy for the 500-cluster BERTopic run.
 
-This is intentionally a human-authored configuration.  The raw BERTopic
-clusters remain the source of episode membership; this module only defines
-which clusters can safely be merged into user-facing topics and which should
-be withheld because they are generic, mixed, or artefactual.
+The raw BERTopic clusters supply candidate topics. Reviewed exceptions
+apply to individual episodes or exact transcript chunks.
 
 The proposal was reviewed using the cluster labels, c-TF-IDF keywords,
 representative passages, source episodes, and cluster/episode counts.  Labels
@@ -192,6 +190,50 @@ SPECIFIC_TOPICS: dict[str, dict[str, object]] = {
 }
 
 
+# Transcript review of the December 2026 additions. Each key includes a text
+# digest so edits cannot silently carry a decision over to different text.
+# None withholds the passage from the public topic list.
+REVIEWED_CHUNK_TOPICS: dict[str, str | None] = {
+    # Fogdö describes a travel mishap, rehabilitation and visits from friends.
+    "2887039:c0006:e744e9361cd3": "resor_transport",
+    "2887039:c0009:500659849edf": "skador_operationer",
+    "2887039:c0010:86935a5214e5": None,
+    "2887039:c0011:41d3c5ad0c39": "skador_operationer",
+    "2887039:c0014:56f56c40ed12": None,  # Listening to Metallica
+    # Nordström's family gets stuck at the airport.
+    "2901330:c0006:48287ec8274f": "resor_transport",
+    "2901330:c0007:8ada6c19f457": "resor_transport",
+    # Nûjen remembers his sister, her illness and the Swedish welfare debate.
+    "2901360:c0003:b791443db7f8": None,  # New Year's celebration
+    "2901360:c0010:58575f1c5e6f": "cancer",
+    "2901360:c0011:044e714e2a66": "politik",
+    "2901360:c0012:a801878f3a12": "sorg",
+    # Sarenbrant recalls childhood, the New York marathon and dressage.
+    "2901362:c0006:512bfd07763c": "foraldraskap",
+    "2901362:c0011:b600071d01f4": "langlopp_cykling",
+    "2901362:c0012:3a732fa63975": "langlopp_cykling",
+    "2901362:c0016:30eaaa069f36": "ridsport",
+    # Kuylenstierna traces Earth's history and the evolution of species.
+    "2901364:c0004:382f22cb3cc0": "evolution",
+    "2901364:c0008:132224a4bd1e": "biologisk_mangfald",
+    # Isitt visits Christiansø and the Barcelona Pavilion.
+    "2901368:c0000:856f9d4c75b6": "skargard",
+    "2901368:c0003:ec26ae8f72fc": "arkitektur",
+    # Brandelius tells a New Year's story about a couple and their children.
+    "2901369:c0005:96aa47804ce3": "separation",
+    "2901369:c0006:8ce81b741187": "foraldraskap",
+    "2901369:c0007:60ab457693ce": "separation",
+    "2901369:c0008:3341586b2a2b": "separation",
+    "2901369:c0011:e8986964eb9d": "foraldraskap",
+    "2901369:c0014:521817f9f89e": None,  # Production credits
+    # Schultz reflects on being an only child and losing her father.
+    "2901370:c0002:4c272d545643": "foraldraskap",
+    "2901370:c0008:4b8f5f7c073a": "foraldraskap",
+    "2901370:c0009:ad02446044c9": "foraldraskap",
+    "2901370:c0012:867590f07510": "sorg",
+}
+
+
 # These clusters are intentionally not exposed as topics.  The distinctions
 # make later review possible without pretending that every K-means partition
 # is semantically useful.
@@ -206,6 +248,9 @@ EXCLUDED: dict[str, list[int]] = {
 def validate() -> None:
     """Raise when an ID is missing, duplicated, or outside the K500 run."""
 
+    for chunk_id, topic_id in REVIEWED_CHUNK_TOPICS.items():
+        if topic_id is not None and topic_id not in SPECIFIC_TOPICS:
+            raise ValueError(f"Unknown topic {topic_id!r} for {chunk_id}")
     assigned = [raw_id for topic in SPECIFIC_TOPICS.values() for raw_id in topic["raw"]]
     excluded = [raw_id for ids in EXCLUDED.values() for raw_id in ids]
     all_ids = assigned + excluded
