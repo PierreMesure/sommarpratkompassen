@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
 
+from src.nlp.mlx_harrier import MlxHarrierEncoder
 
 DEFAULT_EMBEDDING_MODEL = "majentik/harrier-oss-v1-270m-MLX-4bit"
 # Harrier instructions are query-side only. Transcript units are documents in
@@ -34,10 +35,7 @@ def embedding_cache_directory(
     max_length: int,
 ) -> Path:
     """Return the deterministic cache directory without loading the model."""
-    recipe = (
-        f"{backend}::{model_name}::prompt={prompt_name or 'none'}"
-        f"::max_length={max_length}"
-    )
+    recipe = f"{backend}::{model_name}::prompt={prompt_name or 'none'}::max_length={max_length}"
     return cache_root / _model_slug(recipe) / cache_name
 
 
@@ -104,8 +102,6 @@ class EmbeddingEncoder:
         self.backend = backend
         self.max_length = max_length
         if backend == "mlx":
-            from src.nlp.mlx_harrier import MlxHarrierEncoder
-
             self.model = MlxHarrierEncoder(
                 model_name,
                 prompt_name,
@@ -134,11 +130,11 @@ class EmbeddingEncoder:
         if not texts:
             dimension = (
                 self.model.dimension
-                if self.backend == "mlx"
+                if isinstance(self.model, MlxHarrierEncoder)
                 else self.model.get_embedding_dimension() or 0
             )
             return np.empty((0, dimension), dtype=np.float32)
-        if self.backend == "mlx":
+        if isinstance(self.model, MlxHarrierEncoder):
             return self.model.encode(
                 texts,
                 batch_size=batch_size or self.batch_size,
@@ -193,8 +189,7 @@ class EmbeddingEncoder:
         old_index = {record_id: index for index, record_id in enumerate(old_ids)}
         current_ids = [str(record[id_key]) for record in records]
         missing_positions = [
-            position for position, record_id in enumerate(current_ids)
-            if record_id not in old_index
+            position for position, record_id in enumerate(current_ids) if record_id not in old_index
         ]
         missing_embeddings = self.encode(
             [str(records[position][text_key]) for position in missing_positions],
@@ -209,13 +204,12 @@ class EmbeddingEncoder:
         else:
             dimension = int(
                 self.model.dimension
-                if self.backend == "mlx"
+                if isinstance(self.model, MlxHarrierEncoder)
                 else self.model.get_embedding_dimension() or 0
             )
         result = np.empty((len(records), dimension), dtype=np.float32)
         missing_lookup = {
-            position: missing_embeddings[index]
-            for index, position in enumerate(missing_positions)
+            position: missing_embeddings[index] for index, position in enumerate(missing_positions)
         }
         for position, record_id in enumerate(current_ids):
             if position in missing_lookup:

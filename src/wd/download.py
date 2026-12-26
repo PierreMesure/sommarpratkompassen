@@ -14,10 +14,7 @@ from typing import Any
 import httpx
 
 WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql"
-USER_AGENT = (
-    "sommarpratkompassen/0.1 "
-    "(https://github.com/PierreMesure/sommarpratkompassen)"
-)
+USER_AGENT = "sommarpratkompassen/0.1 (https://github.com/PierreMesure/sommarpratkompassen)"
 RATE_LIMIT_RETRY_SECONDS = 65
 SPEAKER_METADATA_BATCH_SIZE = 100
 LOGGER = logging.getLogger(__name__)

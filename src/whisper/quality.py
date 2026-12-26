@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from collections import Counter
 import re
 import shutil
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable
-
 
 WORD = re.compile(r"[a-zåäö]+", re.IGNORECASE)
 CHARACTER_LOOP = re.compile(r"(.)\1{19,}", re.IGNORECASE)
@@ -192,10 +191,7 @@ def _strip_segments(
     metadata_key: str,
     store_raw_segments: bool = False,
 ) -> list[dict[str, Any]]:
-    reasons_by_index = {
-        int(item["segment_index"]): list(item["reasons"])
-        for item in matches
-    }
+    reasons_by_index = {int(item["segment_index"]): list(item["reasons"]) for item in matches}
     retained: list[dict[str, Any]] = []
     removed: list[dict[str, Any]] = []
     for index, segment in enumerate(transcript.get("segments") or []):

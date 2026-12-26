@@ -1,2 +1,1 @@
 """Wikidata acquisition and matching."""
-

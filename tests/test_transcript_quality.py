@@ -8,7 +8,7 @@ from src.whisper.quality import (
 
 
 def test_detects_repeated_word_and_character_loops():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {"text": "kanske " * 20},
             {"text": "a" * 120},
@@ -19,7 +19,7 @@ def test_detects_repeated_word_and_character_loops():
 
 
 def test_strips_observed_sr_opening_variants_and_retains_evidence():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {
                 "start": 0.4,
@@ -49,13 +49,13 @@ def test_strips_observed_sr_opening_variants_and_retains_evidence():
     assert transcript["sommar_i_parquet"]["removed_introduction_segments"] == [
         item["segment"] for item in removed
     ]
-    assert transcript["sommar_i_parquet"]["removed_introduction_segment_audit"][0][
-        "reasons"
-    ] == ["programme_identification"]
+    assert transcript["sommar_i_parquet"]["removed_introduction_segment_audit"][0]["reasons"] == [
+        "programme_identification"
+    ]
 
 
 def test_detects_closing_music_list_notice_but_not_body_reference():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {
                 "start": 100.0,
@@ -77,7 +77,7 @@ def test_detects_closing_music_list_notice_but_not_body_reference():
 
 
 def test_detects_old_web_promotions_and_production_credits_only_at_end():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {"start": 0, "end": 5, "text": "Producenten berättar om sitt arbete."},
             {
@@ -100,7 +100,7 @@ def test_detects_old_web_promotions_and_production_credits_only_at_end():
 
 
 def test_strips_artifact_and_preserves_detection_reason():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {"text": "En riktig mening."},
             {"text": "kanske " * 20},
@@ -114,7 +114,7 @@ def test_strips_artifact_and_preserves_detection_reason():
 
 
 def test_does_not_strip_matching_opening_boilerplate_late_in_programme():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {"start": 0, "end": 1, "text": "Hej."},
             {
@@ -130,7 +130,7 @@ def test_does_not_strip_matching_opening_boilerplate_late_in_programme():
 
 
 def test_removes_production_credit_and_everything_after_it_with_words():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {"start": 0, "end": 10, "text": "Själva programmets sista ord."},
             {"start": 11, "end": 14, "text": "Producent Anna Andersson och tekniker Bo Berg."},
@@ -153,13 +153,16 @@ def test_removes_production_credit_and_everything_after_it_with_words():
         "Själva programmets sista ord."
     ]
     assert [word["word"] for word in transcript["word_segments"]] == ["Själva"]
-    assert transcript["sommar_i_parquet"]["removed_recommended_episode_extract_audit"][0][
-        "removed_segment_count"
-    ] == 2
+    assert (
+        transcript["sommar_i_parquet"]["removed_recommended_episode_extract_audit"][0][
+            "removed_segment_count"
+        ]
+        == 2
+    )
 
 
 def test_recognises_comma_delimited_production_credit():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {"start": 0, "end": 10, "text": "Programmet är slut."},
             {"start": 11, "end": 14, "text": "Producent, Effie Karabuda."},
@@ -169,13 +172,11 @@ def test_recognises_comma_delimited_production_credit():
 
     strip_recommended_episode_extract(transcript)
 
-    assert [segment["text"] for segment in transcript["segments"]] == [
-        "Programmet är slut."
-    ]
+    assert [segment["text"] for segment in transcript["segments"]] == ["Programmet är slut."]
 
 
 def test_uses_final_sommarpratade_cue_when_credit_is_missing():
-    transcript = {
+    transcript: dict = {
         "segments": [
             {"start": 0, "end": 100, "text": "Det egna programmets sista del."},
             {"start": 101, "end": 105, "text": "En annan som sommarpratade 2020."},
@@ -189,6 +190,9 @@ def test_uses_final_sommarpratade_cue_when_credit_is_missing():
         "En annan som sommarpratade 2020.",
         "Det rekommenderade programmets utdrag.",
     ]
-    assert transcript["sommar_i_parquet"]["removed_recommended_episode_extract_audit"][0][
-        "boundary_source"
-    ] == "trailing_recommendation_cue"
+    assert (
+        transcript["sommar_i_parquet"]["removed_recommended_episode_extract_audit"][0][
+            "boundary_source"
+        ]
+        == "trailing_recommendation_cue"
+    )

@@ -130,12 +130,48 @@ def test_speaker_rows_split_co_credited_people_and_known_exceptions() -> None:
     )
 
     assert speakers == [
-        {"sr_episode_id": 1, "speaker_index": 1, "speaker_appearance_id": "1:1", "speaker": "Jenny Kallur", "wikidata_id": None},
-        {"sr_episode_id": 1, "speaker_index": 2, "speaker_appearance_id": "1:2", "speaker": "Susanna Kallur", "wikidata_id": None},
-        {"sr_episode_id": 2, "speaker_index": 1, "speaker_appearance_id": "2:1", "speaker": "Niklas Natt och Dag", "wikidata_id": None},
-        {"sr_episode_id": 3, "speaker_index": 1, "speaker_appearance_id": "3:1", "speaker": "Victor Beer", "wikidata_id": None},
-        {"sr_episode_id": 3, "speaker_index": 2, "speaker_appearance_id": "3:2", "speaker": "Emil Beer", "wikidata_id": None},
-        {"sr_episode_id": 3, "speaker_index": 3, "speaker_appearance_id": "3:3", "speaker": "Joel Adolphson", "wikidata_id": None},
+        {
+            "sr_episode_id": 1,
+            "speaker_index": 1,
+            "speaker_appearance_id": "1:1",
+            "speaker": "Jenny Kallur",
+            "wikidata_id": None,
+        },
+        {
+            "sr_episode_id": 1,
+            "speaker_index": 2,
+            "speaker_appearance_id": "1:2",
+            "speaker": "Susanna Kallur",
+            "wikidata_id": None,
+        },
+        {
+            "sr_episode_id": 2,
+            "speaker_index": 1,
+            "speaker_appearance_id": "2:1",
+            "speaker": "Niklas Natt och Dag",
+            "wikidata_id": None,
+        },
+        {
+            "sr_episode_id": 3,
+            "speaker_index": 1,
+            "speaker_appearance_id": "3:1",
+            "speaker": "Victor Beer",
+            "wikidata_id": None,
+        },
+        {
+            "sr_episode_id": 3,
+            "speaker_index": 2,
+            "speaker_appearance_id": "3:2",
+            "speaker": "Emil Beer",
+            "wikidata_id": None,
+        },
+        {
+            "sr_episode_id": 3,
+            "speaker_index": 3,
+            "speaker_appearance_id": "3:3",
+            "speaker": "Joel Adolphson",
+            "wikidata_id": None,
+        },
     ]
 
 

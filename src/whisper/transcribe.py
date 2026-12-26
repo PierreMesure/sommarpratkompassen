@@ -14,15 +14,21 @@ from src.whisper.quality import strip_boilerplate, strip_recommended_episode_ext
 class WhisperMLXSession:
     """Reusable WhisperMLX pipeline; load the q4 model only once."""
 
-    def __init__(self, *, model_path: Path, alignment_model_dir: Path,
-                 force_align_words: bool = False, language: str = "sv") -> None:
+    def __init__(
+        self,
+        *,
+        model_path: Path,
+        alignment_model_dir: Path,
+        force_align_words: bool = False,
+        language: str = "sv",
+    ) -> None:
         import mlx.core as mx
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)
             import whispermlx
+
             self._whispermlx = whispermlx
-            self._force_align_words = force_align_words
             self._asr_model = whispermlx.load_model(
                 str(model_path), device="cpu", language=language, vad_method="silero"
             )
@@ -36,35 +42,49 @@ class WhisperMLXSession:
 
     def transcribe(self, audio_path: Path) -> dict[str, Any]:
         transcript = self._asr_model.transcribe(str(audio_path))
-        if self._force_align_words:
+        if self._alignment_model is not None and self._alignment_metadata is not None:
             transcript = self._whispermlx.align(
-                transcript["segments"], self._alignment_model,
-                self._alignment_metadata, str(audio_path), device="cpu"
+                transcript["segments"],
+                self._alignment_model,
+                self._alignment_metadata,
+                str(audio_path),
+                device="cpu",
             )
-        strip_recommended_episode_extract(transcript)
-        strip_boilerplate(transcript)
-        return transcript
+        result = dict(transcript)
+        strip_recommended_episode_extract(result)
+        strip_boilerplate(result)
+        return result
 
 
-def transcribe_audio_whispermlx(*, audio_path: Path, output_path: Path,
-                                model_path: Path, alignment_model_dir: Path,
-                                force_align_words: bool = False,
-                                language: str = "sv") -> dict[str, Any]:
+def transcribe_audio_whispermlx(
+    *,
+    audio_path: Path,
+    output_path: Path,
+    model_path: Path,
+    alignment_model_dir: Path,
+    force_align_words: bool = False,
+    language: str = "sv",
+) -> dict[str, Any]:
     """Transcribe one episode with WhisperMLX and Silero VAD."""
     session = WhisperMLXSession(
-        model_path=model_path, alignment_model_dir=alignment_model_dir,
-        force_align_words=force_align_words, language=language,
+        model_path=model_path,
+        alignment_model_dir=alignment_model_dir,
+        force_align_words=force_align_words,
+        language=language,
     )
     transcript = session.transcribe(audio_path)
-    transcript.setdefault("sommar_i_parquet", {}).update({
-        "audio_path": str(audio_path),
-        "created_at": datetime.now(UTC).isoformat(),
-        "engine": "whispermlx (MLX ASR + Silero VAD + wav2vec2 alignment)"
-        if force_align_words else "whispermlx (MLX ASR + Silero VAD)",
-        "model_path": str(model_path),
-        "alignment_model_dir": str(alignment_model_dir),
-        "force_align_words": force_align_words,
-    })
+    transcript.setdefault("sommar_i_parquet", {}).update(
+        {
+            "audio_path": str(audio_path),
+            "created_at": datetime.now(UTC).isoformat(),
+            "engine": "whispermlx (MLX ASR + Silero VAD + wav2vec2 alignment)"
+            if force_align_words
+            else "whispermlx (MLX ASR + Silero VAD)",
+            "model_path": str(model_path),
+            "alignment_model_dir": str(alignment_model_dir),
+            "force_align_words": force_align_words,
+        }
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as output:
         json.dump(transcript, output, ensure_ascii=False, indent=2)

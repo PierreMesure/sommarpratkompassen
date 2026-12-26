@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -115,17 +115,10 @@ def write_frontend_json(
         record: dict[str, Any] = {
             "name": speaker["speaker"],
             "count": int(speaker["episode_count"]),
-            "ages": [
-                age for age in speaker.get("ages_at_episodes", [])
-                if age is not None
-            ],
+            "ages": [age for age in speaker.get("ages_at_episodes", []) if age is not None],
         }
         optional_values = {
-            "aliases": [
-                name
-                for name in speaker.get("sr_names", [])
-                if name != speaker["speaker"]
-            ],
+            "aliases": [name for name in speaker.get("sr_names", []) if name != speaker["speaker"]],
             "label": speaker.get("wikidata_label"),
             "description": speaker.get("wikidata_description"),
             "wiki": speaker.get("wikipedia_url"),
@@ -135,9 +128,7 @@ def write_frontend_json(
             "citizenships": speaker.get("citizenships", []),
             "occupations": speaker.get("occupations", []),
         }
-        record.update(
-            {key: value for key, value in optional_values.items() if value}
-        )
+        record.update({key: value for key, value in optional_values.items() if value})
         speakers_by_id[qid] = record
 
     records = []
@@ -147,8 +138,7 @@ def write_frontend_json(
         missing_speakers = [qid for qid in speaker_ids if qid not in speakers_by_id]
         if missing_speakers:
             raise ValueError(
-                f"Episode {episode_id} references missing speakers: "
-                f"{', '.join(missing_speakers)}"
+                f"Episode {episode_id} references missing speakers: {', '.join(missing_speakers)}"
             )
         names = [speakers_by_id[qid]["name"] for qid in speaker_ids]
         image_url = episode.get("image_url") or ""

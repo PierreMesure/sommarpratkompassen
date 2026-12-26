@@ -6,7 +6,6 @@ from pathlib import Path
 
 import httpx
 
-
 USER_AGENT = "sommarpratkompassen/0.1 (https://github.com/PierreMesure/sommarpratkompassen)"
 
 

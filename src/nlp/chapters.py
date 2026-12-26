@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-import re
 from typing import Any, Iterable
 
 from pydantic import BaseModel, Field
-
 
 WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
 
@@ -18,8 +17,7 @@ class ChapterBoundary(BaseModel):
 
     after_words: str = Field(
         description=(
-            "6–20 consecutive words copied verbatim from immediately before "
-            "the chapter transition."
+            "6–20 consecutive words copied verbatim from immediately before the chapter transition."
         ),
         min_length=10,
         max_length=300,
@@ -96,7 +94,7 @@ def resolve_anchor(
     # still requiring a phrase near the end of a timestamped segment.
     for segment_index, end in candidate_ends:
         for width in range(max(2, len(target) - 4), len(target) + 5):
-            candidate = all_words[max(0, end - width):end]
+            candidate = all_words[max(0, end - width) : end]
             if not candidate:
                 continue
             sequence = SequenceMatcher(a=target, b=candidate).ratio()
@@ -124,7 +122,10 @@ def resolve_boundaries(
             continue
         if boundary.segment_index < min_segments_per_chapter:
             continue
-        if accepted and boundary.segment_index - accepted[-1].segment_index < min_segments_per_chapter:
+        if (
+            accepted
+            and boundary.segment_index - accepted[-1].segment_index < min_segments_per_chapter
+        ):
             # Prefer the better anchor when two suggestions snap to one place.
             if boundary.score > accepted[-1].score:
                 accepted[-1] = boundary

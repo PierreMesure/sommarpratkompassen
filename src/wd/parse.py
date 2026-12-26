@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import date
-import re
 from typing import Any
-
 
 SPEAKER_LABEL_OVERRIDES = {
     # SR presented him anonymously in the episode metadata, while the
@@ -123,9 +122,7 @@ def parse_speaker_metadata(bindings: Iterable[dict[str, Any]]) -> list[dict[str,
             {
                 "wikidata_id": qid,
                 "wikidata_label": _binding_value(binding, "speakerLabel"),
-                "wikidata_description": _binding_value(
-                    binding, "speakerDescription"
-                ),
+                "wikidata_description": _binding_value(binding, "speakerDescription"),
                 "wikipedia_url": None,
                 "gender": None,
                 "gender_id": None,
@@ -141,13 +138,11 @@ def parse_speaker_metadata(bindings: Iterable[dict[str, Any]]) -> list[dict[str,
                 "occupations": {},
             },
         )
-        record["wikidata_label"] = (
-            record["wikidata_label"]
-            or _binding_value(binding, "speakerLabel")
+        record["wikidata_label"] = record["wikidata_label"] or _binding_value(
+            binding, "speakerLabel"
         )
-        record["wikidata_description"] = (
-            record["wikidata_description"]
-            or _binding_value(binding, "speakerDescription")
+        record["wikidata_description"] = record["wikidata_description"] or _binding_value(
+            binding, "speakerDescription"
         )
         record["wikipedia_url"] = (
             _binding_value(binding, "svArticle")
@@ -168,7 +163,11 @@ def parse_speaker_metadata(bindings: Iterable[dict[str, Any]]) -> list[dict[str,
 
     return [
         {
-            **{key: value for key, value in record.items() if key not in {"citizenships", "occupations"}},
+            **{
+                key: value
+                for key, value in record.items()
+                if key not in {"citizenships", "occupations"}
+            },
             "citizenships": list(record["citizenships"].values()),
             "citizenship_ids": list(record["citizenships"]),
             "occupations": list(record["occupations"].values()),
@@ -198,15 +197,10 @@ def attach_episode_speakers(
         missing = [row["speaker"] for row in appearances if not row.get("wikidata_id")]
         if missing and require_qids:
             raise ValueError(
-                f"Episode {episode_id} has speakers without a Wikidata ID: "
-                f"{', '.join(missing)}"
+                f"Episode {episode_id} has speakers without a Wikidata ID: {', '.join(missing)}"
             )
         qids = list(
-            dict.fromkeys(
-                str(row["wikidata_id"])
-                for row in appearances
-                if row.get("wikidata_id")
-            )
+            dict.fromkeys(str(row["wikidata_id"]) for row in appearances if row.get("wikidata_id"))
         )
         records.append({**episode, "episode_speakers": qids})
     return records
@@ -228,14 +222,12 @@ def attach_episode_speaker_ages(
     }
     records: list[dict[str, Any]] = []
     for episode in episodes:
+
         def speaker_age(qid: str) -> int | None:
             birth_date, death_date = birth_dates.get(str(qid), (None, None))
             return age_at_date(birth_date, episode.get("date"), death_date)
 
-        ages = [
-            speaker_age(qid)
-            for qid in episode.get("episode_speakers", [])
-        ]
+        ages = [speaker_age(qid) for qid in episode.get("episode_speakers", [])]
         records.append({**episode, "speaker_ages": ages})
     return records
 
@@ -246,13 +238,8 @@ def build_speaker_records(
     episodes: Iterable[dict[str, Any]] = (),
 ) -> list[dict[str, Any]]:
     """Build one normalized speaker record per Wikidata item."""
-    metadata_by_id = {
-        str(record["wikidata_id"]): record for record in speaker_metadata
-    }
-    episode_dates = {
-        int(episode["sr_episode_id"]): episode.get("date")
-        for episode in episodes
-    }
+    metadata_by_id = {str(record["wikidata_id"]): record for record in speaker_metadata}
+    episode_dates = {int(episode["sr_episode_id"]): episode.get("date") for episode in episodes}
     grouped: dict[str, dict[str, Any]] = {}
     for appearance in speaker_appearances:
         qid = appearance.get("wikidata_id")
@@ -343,9 +330,7 @@ def enrich_speakers_with_wikidata(
     """
     speaker_rows = list(speakers)
     speaker_counts = Counter(row.get("sr_episode_id") for row in speaker_rows)
-    episode_dates = {
-        episode["sr_episode_id"]: episode["date"] for episode in episodes
-    }
+    episode_dates = {episode["sr_episode_id"]: episode["date"] for episode in episodes}
     participants_by_date = _participant_matches(season_participants)
     enriched: list[dict[str, Any]] = []
     for speaker in speaker_rows:
@@ -363,9 +348,7 @@ def enrich_speakers_with_wikidata(
             _normalise_name(SPEAKER_LABEL_OVERRIDES.get(speaker_name, speaker_name)),
         }
         matched_ids = {
-            qid
-            for qid, label in candidates
-            if label and _normalise_name(label) in accepted_labels
+            qid for qid, label in candidates if label and _normalise_name(label) in accepted_labels
         }
         if len(matched_ids) == 1:
             row["wikidata_id"] = next(iter(matched_ids))

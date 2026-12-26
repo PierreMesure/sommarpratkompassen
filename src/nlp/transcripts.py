@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
 import json
 import logging
-from pathlib import Path
 import re
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 import pyarrow.parquet as pq
@@ -17,7 +17,6 @@ from src.whisper.quality import (
     strip_boilerplate,
     transcript_artifacts,
 )
-
 
 WHITESPACE = re.compile(r"\s+")
 
@@ -57,10 +56,7 @@ def normalize_text(text: str) -> str:
 
 def load_episode_metadata(path: Path) -> dict[int, dict[str, Any]]:
     """Load canonical episode metadata keyed by SR episode ID."""
-    return {
-        int(row["sr_episode_id"]): row
-        for row in pq.read_table(path).to_pylist()
-    }
+    return {int(row["sr_episode_id"]): row for row in pq.read_table(path).to_pylist()}
 
 
 def _unit_id(episode_id: int, index: int, text: str) -> str:
@@ -102,11 +98,7 @@ def build_units(
     current: list[dict[str, Any]] = []
     current_words = 0
     for segment in cleaned:
-        pause = (
-            max(0.0, segment["start"] - current[-1]["end"])
-            if current
-            else 0.0
-        )
+        pause = max(0.0, segment["start"] - current[-1]["end"]) if current else 0.0
         should_close = bool(
             current
             and current_words >= min_words
@@ -140,7 +132,9 @@ def build_units(
                 unit_index=index,
                 start_seconds=start,
                 end_seconds=end,
-                pause_before_seconds=max(0.0, start - previous_end) if previous_end is not None else 0.0,
+                pause_before_seconds=max(0.0, start - previous_end)
+                if previous_end is not None
+                else 0.0,
                 text=text,
                 word_count=len(text.split()),
                 segment_count=len(group),

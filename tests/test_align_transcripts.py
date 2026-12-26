@@ -1,4 +1,6 @@
 import json
+import platform
+import sys
 
 import pytest
 
@@ -73,6 +75,11 @@ def test_alignment_does_not_overwrite_edits(tmp_path):
     assert path.read_text() == "newer version"
 
 
+@pytest.mark.macos
+@pytest.mark.skipif(
+    sys.platform != "darwin" or platform.machine() != "arm64",
+    reason="WhisperMLX requires Apple Silicon",
+)
 def test_alignment_restores_punctuation_after_punkt_split(monkeypatch):
     from types import SimpleNamespace
 

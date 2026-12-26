@@ -13,7 +13,6 @@ from typing import Sequence
 
 import numpy as np
 
-
 PROMPTS = {
     "sts_query": "Instruct: Retrieve semantically similar text\nQuery: ",
     "web_search_query": (
@@ -59,8 +58,8 @@ def _patch_gemma3_text_adapter() -> None:
         )
 
     model_class.__init__ = patched_init
-    model_class.__call__ = patched_call
-    model_class._sommar_harrier_patch = True
+    setattr(model_class, "__call__", patched_call)
+    setattr(model_class, "_sommar_harrier_patch", True)
 
 
 class MlxHarrierEncoder:
@@ -109,7 +108,7 @@ class MlxHarrierEncoder:
             unit="batch",
             dynamic_ncols=True,
         ):
-            indexed_batch = indexed_texts[start:start + batch_size]
+            indexed_batch = indexed_texts[start : start + batch_size]
             batch = [prompt + text for _, text in indexed_batch]
             output = generate(
                 self.model,
@@ -121,7 +120,9 @@ class MlxHarrierEncoder:
             )
             result = output.text_embeds
             mx.eval(result)
-            for (index, _), vector in zip(indexed_batch, np.asarray(result, dtype=np.float32), strict=True):
+            for (index, _), vector in zip(
+                indexed_batch, np.asarray(result, dtype=np.float32), strict=True
+            ):
                 vectors[index] = vector
             # MLX otherwise retains peak temporary allocations for later,
             # potentially much smaller batches.

@@ -30,9 +30,7 @@ def related_episode_rows(
     if not len(vectors):
         return []
 
-    raw_vectors = vectors / np.maximum(
-        np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12
-    )
+    raw_vectors = vectors / np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12)
     raw_similarities = raw_vectors @ raw_vectors.T
     if center:
         vectors = vectors - vectors.mean(axis=0, keepdims=True)
@@ -115,10 +113,7 @@ def topic_frontend_payload(
             [int(row["topic_id"]), round(float(row["share"]), 4)]
             for row in ranked[:max_topics_per_episode]
         ]
-        if (
-            str(per_episode[episode_id]["dominant"]) not in topic_records
-            and ranked
-        ):
+        if str(per_episode[episode_id]["dominant"]) not in topic_records and ranked:
             per_episode[episode_id]["dominant"] = int(ranked[0]["topic_id"])
 
     for row in related_episodes:
@@ -167,8 +162,7 @@ def curated_topic_frontend_payload(
     *,
     max_topics_per_episode: int = 5,
 ) -> dict[str, Any]:
-    """Create a compact payload for stable, string-valued curated topic IDs.
-    """
+    """Create a compact payload for stable, string-valued curated topic IDs."""
     topic_records = {
         str(topic["topic_id"]): {
             key: value
@@ -201,6 +195,7 @@ def curated_topic_frontend_payload(
             topic_rows_by_episode[episode_id].append(row)
     filtered_topic_rows: dict[int, list[dict[str, Any]]] = {}
     for episode_id, rows in topic_rows_by_episode.items():
+
         def topic_share(row: dict[str, Any]) -> float:
             return float(row.get("coverage") or row.get("share") or 0)
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 import logging
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -12,7 +12,6 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from src.nlp.frontend import related_episode_rows, write_topic_frontend_json
-
 
 DOMAIN_STOPWORDS = {
     # Spoken-language scaffolding that dominates personal narratives without
@@ -121,9 +120,7 @@ def _is_low_quality_topic(
     representative_documents: Sequence[str],
 ) -> bool:
     terms = {
-        word.lower()
-        for term, _ in weighted_terms[:8]
-        for word in term.replace("_", " ").split()
+        word.lower() for term, _ in weighted_terms[:8] for word in term.replace("_", " ").split()
     }
     # A single generic word such as "podd" is not enough. The archival
     # clusters consistently contain several of these terms, unlike real
@@ -167,26 +164,28 @@ programframing eller trasig transkription, namnge i stället det mönstret
 ärligt. Svara enbart i exakt detta format:
 topic: <etikett>
 """
+    generator_kwargs = {
+        "reasoning_effort": "none",
+        "temperature": 0,
+        "max_completion_tokens": 32,
+    }
     llm_representation = OpenAIRepresentation(
         OpenAI(),
         model=model,
         prompt=prompt,
         system_prompt="Du är en noggrann svensk redaktör som namnger textkluster.",
-        generator_kwargs={
-            "reasoning_effort": "none",
-            "temperature": 0,
-            "max_completion_tokens": 32,
-        },
+        generator_kwargs=generator_kwargs,
         delay_in_seconds=delay_seconds,
         nr_docs=4,
         diversity=0.1,
         doc_length=document_tokens,
-        tokenizer=tokenizer,
+        # BERTopic also accepts objects with encode/decode, including tiktoken.
+        tokenizer=tokenizer,  # ty: ignore[invalid-argument-type]
     )
     # BERTopic's generic OpenAI wrapper defaults to ``stop="\n"``. GPT-5.6
     # rejects the legacy stop parameter, and our explicit ``topic:`` format
     # already makes a stop sequence unnecessary.
-    llm_representation.generator_kwargs.pop("stop", None)
+    generator_kwargs.pop("stop", None)
     # Preserve raw c-TF-IDF keywords as an aspect alongside the generated label.
     return {"Main": llm_representation, "c-TF-IDF": None}
 
@@ -261,7 +260,9 @@ def fit_topics(
         # Unit-normalised embeddings make Euclidean K-means equivalent to
         # spherical/cosine K-means for assigning points to centroids. Keep the
         # original space: UMAP is useful for display, but distorts clusters.
-        logging.info("Fitting BERTopic to %d chunks (spherical K-means, k=%d)", len(documents), n_topics)
+        logging.info(
+            "Fitting BERTopic to %d chunks (spherical K-means, k=%d)", len(documents), n_topics
+        )
         umap_model: Any = BaseDimensionalityReduction()
         cluster_model: Any = KMeans(
             n_clusters=n_topics,
@@ -328,8 +329,7 @@ def _topic_rows(
         episodes_by_topic[int(topic_id)].add(int(chunk["sr_episode_id"]))
 
     information = {
-        int(row["Topic"]): row
-        for row in model.get_topic_info().to_dict(orient="records")
+        int(row["Topic"]): row for row in model.get_topic_info().to_dict(orient="records")
     }
     rows: list[dict[str, Any]] = []
     for topic_id, info in sorted(information.items()):
@@ -337,9 +337,7 @@ def _topic_rows(
         weighted_terms = raw_topics.get(topic_id) or model.get_topic(topic_id) or []
         primary_representation = model.get_topic(topic_id) or []
         llm_label = (
-            str(primary_representation[0][0])
-            if raw_topics and primary_representation
-            else None
+            str(primary_representation[0][0]) if raw_topics and primary_representation else None
         )
         representative_documents = model.get_representative_docs(topic_id) or []
         rows.append(
@@ -352,9 +350,12 @@ def _topic_rows(
                 "episode_count": len(episodes_by_topic[topic_id]),
                 "keywords": [term for term, _ in weighted_terms],
                 "keyword_scores": [float(score) for _, score in weighted_terms],
-                "representative_excerpts": [str(text)[:600] for text in representative_documents[:3]],
+                "representative_excerpts": [
+                    str(text)[:600] for text in representative_documents[:3]
+                ],
                 "is_outlier": topic_id == -1,
-                "is_low_quality": topic_id != -1 and _is_low_quality_topic(
+                "is_low_quality": topic_id != -1
+                and _is_low_quality_topic(
                     weighted_terms,
                     representative_documents,
                 ),
@@ -435,7 +436,10 @@ def _episode_map_rows(
         ).fit_transform(episode_embeddings)
     else:
         coordinates = np.column_stack(
-            [np.arange(len(episode_ids), dtype=np.float32), np.zeros(len(episode_ids), dtype=np.float32)]
+            [
+                np.arange(len(episode_ids), dtype=np.float32),
+                np.zeros(len(episode_ids), dtype=np.float32),
+            ]
         )
 
     rows: list[dict[str, Any]] = []
@@ -447,7 +451,8 @@ def _episode_map_rows(
         content_topic_counts = {
             topic_id: count for topic_id, count in topic_counts.items() if topic_id != -1
         }
-        dominant_topic = max(content_topic_counts or topic_counts, key=(content_topic_counts or topic_counts).get)
+        counts = content_topic_counts or topic_counts
+        dominant_topic = max(counts, key=counts.__getitem__)
         rows.append(
             {
                 "sr_episode_id": episode_id,
@@ -533,9 +538,7 @@ def write_topic_outputs(
         topic_id = int(topic["topic_id"])
         lines.append(f"## {topic_id}: {', '.join(topic['keywords'][:6])}")
         lines.append("")
-        lines.append(
-            f"{topic['chunk_count']} chunks across {topic['episode_count']} episodes."
-        )
+        lines.append(f"{topic['chunk_count']} chunks across {topic['episode_count']} episodes.")
         examples = list(dict.fromkeys(episodes_by_topic[topic_id]))[:5]
         if examples:
             lines.append("")

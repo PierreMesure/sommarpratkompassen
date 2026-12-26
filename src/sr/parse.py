@@ -206,9 +206,7 @@ def parse_episode(episode: dict[str, Any]) -> dict[str, Any]:
         "image_url": episode.get("imageurltemplate") or episode.get("imageurl"),
         "image_credit": episode.get("photographer"),
         "short_summary": episode.get("description"),
-        "is_listeners_host": _is_listeners_host(
-            int(episode["id"]), title, summary, program_type
-        ),
+        "is_listeners_host": _is_listeners_host(int(episode["id"]), title, summary, program_type),
     }
 
 
@@ -238,9 +236,7 @@ def parse_episodes(
     parsed = [parse_episode(episode) for episode in episodes]
     if not include_specials:
         reasons = Counter(
-            reason
-            for episode in parsed
-            if (reason := exclusion_reason(episode)) is not None
+            reason for episode in parsed if (reason := exclusion_reason(episode)) is not None
         )
         parsed = [episode for episode in parsed if exclusion_reason(episode) is None]
         if reasons:
@@ -289,11 +285,7 @@ def parse_speakers(episodes: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 def episode_metadata(episodes: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """Remove participant-only fields from the canonical episode records."""
     return [
-        {
-            key: value
-            for key, value in episode.items()
-            if key not in {"speaker", "wikidata_id"}
-        }
+        {key: value for key, value in episode.items() if key not in {"speaker", "wikidata_id"}}
         for episode in episodes
     ]
 
@@ -304,14 +296,8 @@ def _music_text(value: str | None) -> str:
 
 def _is_theme_song(title: str) -> bool:
     """Recognize SR's Sommar and Vinter theme-title variants."""
-    tokens = [
-        token
-        for token in re.findall(r"[^\W_]+", title.casefold())
-        if token != "signatur"
-    ]
-    return (
-        len(tokens) >= 2 and set(tokens) == {"sommar"}
-    ) or tokens == ["vintergatan"]
+    tokens = [token for token in re.findall(r"[^\W_]+", title.casefold()) if token != "signatur"]
+    return (len(tokens) >= 2 and set(tokens) == {"sommar"}) or tokens == ["vintergatan"]
 
 
 def _music_metadata_score(song: dict[str, Any]) -> int:

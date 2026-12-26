@@ -19,11 +19,13 @@ def test_download_episode_portraits_replaces_program_artwork(monkeypatch) -> Non
     monkeypatch.setattr(
         "src.sr.download.httpx.HTTPTransport", lambda **kwargs: httpx.MockTransport(respond)
     )
-    result = download_episode_portraits([
-        {"id": 1, "imageurltemplate": wide},
-        {"id": 2, "imageurl": square + "?preset=api-default-square"},
-        {"id": 3, "imageurltemplate": portrait},
-    ])
+    result = download_episode_portraits(
+        [
+            {"id": 1, "imageurltemplate": wide},
+            {"id": 2, "imageurl": square + "?preset=api-default-square"},
+            {"id": 3, "imageurltemplate": portrait},
+        ]
+    )
 
     assert result[0]["imageurltemplate"] == result[0]["imageurl"] == portrait
     assert result[1]["imageurltemplate"] is result[1]["imageurl"] is None

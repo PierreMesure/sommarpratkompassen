@@ -1,7 +1,7 @@
 from src.wd.parse import (
-    attach_episode_speakers,
-    attach_episode_speaker_ages,
     age_at_date,
+    attach_episode_speaker_ages,
+    attach_episode_speakers,
     build_speaker_records,
     enrich_speakers_with_wikidata,
     parse_speaker_metadata,
@@ -160,9 +160,7 @@ def test_normalized_episode_and_speaker_records() -> None:
             "date": "2001-07-01",
         },
     ]
-    episodes = attach_episode_speakers(
-        [{"sr_episode_id": 1}, {"sr_episode_id": 2}], appearances
-    )
+    episodes = attach_episode_speakers([{"sr_episode_id": 1}, {"sr_episode_id": 2}], appearances)
     speakers = build_speaker_records(
         appearances,
         [
@@ -217,9 +215,7 @@ def test_non_qid_participant_placeholder_is_ignored() -> None:
         episodes=[{"sr_episode_id": 1, "date": "2009-08-13"}],
         season_participants=[
             {
-                "speaker": {
-                    "value": "http://www.wikidata.org/.well-known/genid/abc"
-                },
+                "speaker": {"value": "http://www.wikidata.org/.well-known/genid/abc"},
                 "date": {"value": "2009-08-13T00:00:00Z"},
             },
             {

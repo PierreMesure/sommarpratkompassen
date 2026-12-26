@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
 import math
+from dataclasses import asdict, dataclass
 from typing import Any, Sequence
 
 import numpy as np
@@ -55,8 +55,8 @@ def score_boundaries(
     embeddings = _normalise_rows(np.asarray(unit_embeddings, dtype=np.float32))
     distances: list[float] = []
     for index in range(1, len(units)):
-        left = embeddings[max(0, index - window_units):index].mean(axis=0)
-        right = embeddings[index:min(len(units), index + window_units)].mean(axis=0)
+        left = embeddings[max(0, index - window_units) : index].mean(axis=0)
+        right = embeddings[index : min(len(units), index + window_units)].mean(axis=0)
         left /= max(float(np.linalg.norm(left)), 1e-12)
         right /= max(float(np.linalg.norm(right)), 1e-12)
         distances.append(max(0.0, 1.0 - float(np.dot(left, right))))
@@ -72,8 +72,7 @@ def score_boundaries(
         pause = max(0.0, units[index].pause_before_seconds)
         pause_score = min(math.log1p(pause) / math.log(4.0), 1.5)
         score = (
-            semantic_weight * float(semantic_scores[offset])
-            + (1.0 - semantic_weight) * pause_score
+            semantic_weight * float(semantic_scores[offset]) + (1.0 - semantic_weight) * pause_score
         )
         likely_music_break = pause >= strong_pause_seconds
         if likely_music_break:
@@ -213,7 +212,9 @@ def segment_transcript(
                 "unit_end_index": end_index,
                 "text": text,
                 "boundary_score": starting_boundary.boundary_score if starting_boundary else None,
-                "pause_before_seconds": starting_boundary.pause_seconds if starting_boundary else 0.0,
+                "pause_before_seconds": starting_boundary.pause_seconds
+                if starting_boundary
+                else 0.0,
                 "transcript_path": transcript.transcript_path,
                 "transcript_engine": transcript.transcript_engine,
                 "transcript_model": transcript.transcript_model,

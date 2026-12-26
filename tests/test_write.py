@@ -82,5 +82,5 @@ def test_write_frontend_json_compacts_episode_and_speaker_data(tmp_path):
                 "ages": [185],
                 "initials": "AL",
             },
-        ]
+        ],
     }
