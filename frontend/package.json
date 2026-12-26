@@ -12,9 +12,11 @@
     "predev": "npm run sync-data",
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "biome ci ."
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "astro": "^7.5.3"
   },
   "overrides": {

@@ -45,7 +45,8 @@ setFiltersOpen(!window.matchMedia("(max-width: 520px)").matches);
 function updateTopicSortAvailability() {
   const option = elements.sort.querySelector('option[value="topic-match"]');
   if (!option) return;
-  const enabled = selectedValues(elements.topic).length > 0 || selectedValues(elements.theme).length > 0;
+  const enabled =
+    selectedValues(elements.topic).length > 0 || selectedValues(elements.theme).length > 0;
   option.disabled = !enabled;
   if (!enabled && elements.sort.value === "topic-match") elements.sort.value = "newest";
 }
@@ -55,8 +56,18 @@ const IMAGE_URL_BASE = "https://static-cdn.sr.se";
 const EPISODES_URL = document.querySelector('meta[name="episodes-url"]').content;
 const TOPICS_URL = document.querySelector('meta[name="topics-url"]').content;
 const TOPIC_COLOURS = [
-  "#a1471d", "#2f6a4d", "#b38324", "#486b8a", "#884f68", "#53786e",
-  "#b75b43", "#6e6b35", "#66548b", "#34747d", "#95622f", "#4e7350",
+  "#a1471d",
+  "#2f6a4d",
+  "#b38324",
+  "#486b8a",
+  "#884f68",
+  "#53786e",
+  "#b75b43",
+  "#6e6b35",
+  "#66548b",
+  "#34747d",
+  "#95622f",
+  "#4e7350",
 ];
 
 function formatDate(date) {
@@ -75,9 +86,10 @@ function seasonLabel(episode) {
   const calendarYear = Number(String(episode.date || "").slice(0, 4));
   let year = Number(episode.year);
   if (!Number.isFinite(year)) {
-    year = episode.type === "Vinter" && String(episode.date || "").slice(5, 7) === "01"
-      ? calendarYear - 1
-      : calendarYear;
+    year =
+      episode.type === "Vinter" && String(episode.date || "").slice(5, 7) === "01"
+        ? calendarYear - 1
+        : calendarYear;
   }
   return episode.type === "Vinter" ? `VT${year}` : String(year);
 }
@@ -119,9 +131,7 @@ function populateYearRange(episodes) {
 
 function populateAgeRange(episodes) {
   const ages = episodes.flatMap((episode) => episode.ages || []).filter(Number.isFinite);
-  ageBounds = ages.length
-    ? { min: Math.min(...ages), max: Math.max(...ages) }
-    : { min: 0, max: 0 };
+  ageBounds = ages.length ? { min: Math.min(...ages), max: Math.max(...ages) } : { min: 0, max: 0 };
   for (const input of [elements.ageFrom, elements.ageTo]) {
     input.min = ageBounds.min;
     input.max = ageBounds.max;
@@ -155,9 +165,7 @@ function updateAgeRangeLabels() {
 }
 
 function displaySpeakers(episode) {
-  return (episode.speakers || [])
-    .map((qid) => speakersById[qid]?.name || qid)
-    .join(", ");
+  return (episode.speakers || []).map((qid) => speakersById[qid]?.name || qid).join(", ");
 }
 
 function populateSelect(select, values) {
@@ -165,14 +173,18 @@ function populateSelect(select, values) {
   for (const value of options) {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = select === elements.occupation || select === elements.gender ? capitalise(value) : value;
+    option.textContent =
+      select === elements.occupation || select === elements.gender ? capitalise(value) : value;
     select.append(option);
   }
 }
 
 function populateSpeakerFilters() {
   const speakers = Object.values(speakersById);
-  populateSelect(elements.gender, speakers.map((speaker) => speaker.gender));
+  populateSelect(
+    elements.gender,
+    speakers.map((speaker) => speaker.gender),
+  );
   populateSelect(
     elements.citizenship,
     speakers.flatMap((speaker) => speaker.citizenships || []),
@@ -206,16 +218,13 @@ function setSelectedValues(select, values) {
   for (const option of select.options) option.selected = selected.has(option.value);
 }
 
-function toggleSelectedValue(select, value) {
-  const option = [...select.options].find((candidate) => candidate.value === String(value));
-  if (option) option.selected = !option.selected;
-}
-
 function populateTopicFilters() {
-  const topics = Object.entries(topicsById)
-    .sort(([, left], [, right]) => left.label.localeCompare(right.label, "sv"));
-  const themes = unique(topics.map(([, topic]) => topic.parent))
-    .sort((left, right) => left.localeCompare(right, "sv"));
+  const topics = Object.entries(topicsById).sort(([, left], [, right]) =>
+    left.label.localeCompare(right.label, "sv"),
+  );
+  const themes = unique(topics.map(([, topic]) => topic.parent)).sort((left, right) =>
+    left.localeCompare(right, "sv"),
+  );
   elements.theme.replaceChildren();
   elements.topic.replaceChildren();
   const themeEpisodeIds = new Map(themes.map((theme) => [theme, new Set()]));
@@ -240,8 +249,10 @@ function populateTopicFilters() {
     elements.contentFilters.disabled = false;
     elements.contentFilters.classList.remove("filter-group-disabled");
   }
-  if (elements.themeLabel) elements.themeLabel.textContent = `Övergripande tema (${themes.length} st.)`;
-  if (elements.topicLabel) elements.topicLabel.textContent = `Specifikt ämne (${topics.length} st.)`;
+  if (elements.themeLabel)
+    elements.themeLabel.textContent = `Övergripande tema (${themes.length} st.)`;
+  if (elements.topicLabel)
+    elements.topicLabel.textContent = `Specifikt ämne (${topics.length} st.)`;
   renderTopicList();
 }
 
@@ -293,13 +304,13 @@ function rowHeight() {
 
 function itemHeight(item) {
   if (item.type === "header") return 54;
-  return item.record?.episode?.id === selectedEpisodeId ? rowHeight() + expandedDetailHeight : rowHeight();
+  return item.record?.episode?.id === selectedEpisodeId
+    ? rowHeight() + expandedDetailHeight
+    : rowHeight();
 }
 
 function episodeAge(record) {
-  const ages = (record.episode.ages || [])
-    .map(Number)
-    .filter((age) => Number.isFinite(age));
+  const ages = (record.episode.ages || []).map(Number).filter((age) => Number.isFinite(age));
   return ages.length ? ages.reduce((sum, age) => sum + age, 0) / ages.length : null;
 }
 
@@ -381,7 +392,8 @@ function render() {
       (!query || record.searchable.includes(query)) &&
       (!programType || episode.type === programType) &&
       (!listenersHostOnly || Boolean(episode.is_listeners_host)) &&
-      (Number(episode.date.slice(0, 4)) >= fromYear && Number(episode.date.slice(0, 4)) <= toYear) &&
+      Number(episode.date.slice(0, 4)) >= fromYear &&
+      Number(episode.date.slice(0, 4)) <= toYear &&
       (!returningOnly || record.returning) &&
       (!gender || record.genders.has(gender)) &&
       (!citizenship || record.citizenships.has(citizenship)) &&
@@ -389,7 +401,7 @@ function render() {
       // A leaf selection is a refinement of the selected parent theme(s), so
       // it must take precedence rather than being ORed with the broad match.
       (!selectedTopics.length
-        ? (!selectedThemes.length || selectedThemes.some((theme) => record.topicParents.has(theme)))
+        ? !selectedThemes.length || selectedThemes.some((theme) => record.topicParents.has(theme))
         : selectedTopics.some((topicId) => record.topicIds.has(topicId))) &&
       (!mapOnlyEpisodeId || Number(episode.id) === Number(mapOnlyEpisodeId)) &&
       (ageIsUnfiltered || (episode.ages || []).some((age) => age >= fromAge && age <= toAge))
@@ -409,7 +421,9 @@ function render() {
         }
       }
       if (sort === "topic-match" && (selectedTopics.length || selectedThemes.length)) {
-        const matchDifference = topicMatch(right, selectedTopics, selectedThemes) - topicMatch(left, selectedTopics, selectedThemes);
+        const matchDifference =
+          topicMatch(right, selectedTopics, selectedThemes) -
+          topicMatch(left, selectedTopics, selectedThemes);
         if (matchDifference) return matchDifference;
       }
       return sort === "oldest"
@@ -428,9 +442,10 @@ function render() {
   const visibleRecords = filtered.slice(0, recordLimit);
   filteredRecordCount = filtered.length;
   loadedRecordCount = visibleRecords.length;
-  elements.count.textContent = filtered.length === episodes.length
-    ? `${filtered.length.toLocaleString("sv-SE")} program`
-    : `${filtered.length.toLocaleString("sv-SE")} av ${episodes.length.toLocaleString("sv-SE")} program`;
+  elements.count.textContent =
+    filtered.length === episodes.length
+      ? `${filtered.length.toLocaleString("sv-SE")} program`
+      : `${filtered.length.toLocaleString("sv-SE")} av ${episodes.length.toLocaleString("sv-SE")} program`;
   elements.empty.hidden = filtered.length > 0;
   const yearIsUnfiltered = fromYear === yearBounds.min && toYear === yearBounds.max;
   elements.reset.hidden =
@@ -453,7 +468,7 @@ function render() {
     const group = returningOnly
       ? record.group
       : !["speaker", "age-youngest", "age-oldest", "topic-match"].includes(sort)
-      ? record.episode.date.slice(0, 4)
+        ? record.episode.date.slice(0, 4)
         : null;
     const groupKey = group && typeof group === "object" ? group.id : group;
     const groupLabel = group && typeof group === "object" ? group.name : group;
@@ -469,10 +484,12 @@ function render() {
 }
 
 function setFilterControlsLocked(locked) {
-  document.querySelectorAll(".filters input, .filters select, .filters button").forEach((control) => {
-    if (control === elements.mapToggle) return;
-    control.disabled = locked;
-  });
+  document
+    .querySelectorAll(".filters input, .filters select, .filters button")
+    .forEach((control) => {
+      if (control === elements.mapToggle) return;
+      control.disabled = locked;
+    });
   elements.contentFilters.classList.toggle("filter-group-disabled", locked);
 }
 
@@ -516,7 +533,8 @@ function filterByTopic(topicId) {
   setSelectedValues(elements.topic, [String(topicId)]);
   render();
   window.requestAnimationFrame(() => {
-    [...elements.topic.options].find((option) => option.value === String(topicId))
+    [...elements.topic.options]
+      .find((option) => option.value === String(topicId))
       ?.scrollIntoView({ block: "nearest" });
   });
 }
@@ -539,11 +557,7 @@ function renderVisibleCards() {
   const overscan = 8;
   const visibleStart = firstVisibleItem(viewportTop);
   const visibleEnd = Math.min(total, firstVisibleItem(viewportBottom) + 1);
-  if (
-    renderedStart !== undefined &&
-    visibleStart >= renderedStart &&
-    visibleEnd <= renderedEnd
-  ) {
+  if (renderedStart !== undefined && visibleStart >= renderedStart && visibleEnd <= renderedEnd) {
     return;
   }
 
@@ -558,7 +572,7 @@ function renderVisibleCards() {
   fragment.append(topSpacer);
 
   for (const item of virtualItems.slice(start, end)) {
-  if (item.type === "header") {
+    if (item.type === "header") {
       fragment.append(createListHeader(item.label));
       continue;
     }
@@ -628,15 +642,6 @@ function createEpisodeCard(episode) {
   article.addEventListener("click", () => {
     openEpisodeDetails(episode.id);
   });
-  for (const control of article.querySelectorAll('[data-role="episode-open"]')) {
-    control.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openEpisodeDetails(episode.id);
-      }
-    });
-  }
-
   const image = card.querySelector('[data-role="image"]');
   const fallback = card.querySelector(".image-fallback");
   fallback.textContent = episode.initials;
@@ -674,7 +679,8 @@ function createEpisodeCard(episode) {
   const listen = card.querySelector('[data-role="listen-link"]');
   listen.href = episodeUrl(episode);
   const detailsToggle = card.querySelector('[data-role="details-toggle"]');
-  detailsToggle.textContent = Number(episode.id) === selectedEpisodeId ? "Göm detaljer ↑" : "Detaljer ↓";
+  detailsToggle.textContent =
+    Number(episode.id) === selectedEpisodeId ? "Göm detaljer ↑" : "Detaljer ↓";
   detailsToggle.addEventListener("click", (event) => {
     event.stopPropagation();
     openEpisodeDetails(episode.id);
@@ -744,20 +750,24 @@ function renderMap() {
   const rawPoints = mapRecords.flatMap((record) => {
     const analysis = analysisByEpisode[String(record.episode.id)];
     if (!analysis) return [];
-    return [{
-      id: record.episode.id,
-      rawX: Number(analysis.x),
-      rawY: Number(analysis.y),
-      topicId: analysis.dominant,
-    }];
+    return [
+      {
+        id: record.episode.id,
+        rawX: Number(analysis.x),
+        rawY: Number(analysis.y),
+        topicId: analysis.dominant,
+      },
+    ];
   });
   const extentPoints = allRecords.flatMap((record) => {
     const analysis = analysisByEpisode[String(record.episode.id)];
     return analysis ? [{ rawX: Number(analysis.x), rawY: Number(analysis.y) }] : [];
   });
   const extent = {
-    minX: Math.min(...extentPoints.map((point) => point.rawX)), maxX: Math.max(...extentPoints.map((point) => point.rawX)),
-    minY: Math.min(...extentPoints.map((point) => point.rawY)), maxY: Math.max(...extentPoints.map((point) => point.rawY)),
+    minX: Math.min(...extentPoints.map((point) => point.rawX)),
+    maxX: Math.max(...extentPoints.map((point) => point.rawX)),
+    minY: Math.min(...extentPoints.map((point) => point.rawY)),
+    maxY: Math.max(...extentPoints.map((point) => point.rawY)),
   };
   mapPoints = rawPoints.map((point) => ({
     ...point,
@@ -769,7 +779,7 @@ function renderMap() {
     context.beginPath();
     context.arc(point.x, point.y, selected ? 6 : 3.4, 0, Math.PI * 2);
     context.fillStyle = topicColour(point.topicId);
-    context.globalAlpha = selected ? 1 : (mapOnlyEpisodeId ? 0.18 : 0.72);
+    context.globalAlpha = selected ? 1 : mapOnlyEpisodeId ? 0.18 : 0.72;
     context.fill();
     if (selected) {
       context.strokeStyle = "#18372d";
@@ -874,14 +884,20 @@ function renderEpisodeDetail(episodeId) {
     sameTitle.textContent = "Andra avsnitt med samma värdar";
     const sameList = document.createElement("div");
     sameList.className = "season-list";
-    for (const [season, otherEpisode] of [...sameSpeakerEpisodes.entries()].sort(([, left], [, right]) => right.date.localeCompare(left.date))) {
+    for (const [season, otherEpisode] of [...sameSpeakerEpisodes.entries()].sort(
+      ([, left], [, right]) => right.date.localeCompare(left.date),
+    )) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = season;
       button.addEventListener("click", (event) => {
         event.stopPropagation();
         selectEpisode(otherEpisode.id);
-        window.requestAnimationFrame(() => document.querySelector(`[data-episode-id="${otherEpisode.id}"]`)?.scrollIntoView({ block: "center" }));
+        window.requestAnimationFrame(() =>
+          document
+            .querySelector(`[data-episode-id="${otherEpisode.id}"]`)
+            ?.scrollIntoView({ block: "center" }),
+        );
       });
       sameList.append(button);
     }
@@ -898,11 +914,16 @@ function renderEpisodeDetail(episodeId) {
     const button = document.createElement("button");
     button.type = "button";
     button.innerHTML = `<span></span><small>${Math.round(similarity * 100)} %</small>`;
-    button.querySelector("span").textContent = `${displaySpeakers(related)} · ${seasonLabel(related)}`;
+    button.querySelector("span").textContent =
+      `${displaySpeakers(related)} · ${seasonLabel(related)}`;
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       selectEpisode(relatedId);
-      window.requestAnimationFrame(() => document.querySelector(`[data-episode-id="${relatedId}"]`)?.scrollIntoView({ block: "center" }));
+      window.requestAnimationFrame(() =>
+        document
+          .querySelector(`[data-episode-id="${relatedId}"]`)
+          ?.scrollIntoView({ block: "center" }),
+      );
     });
     relatedList.append(button);
   }
@@ -918,7 +939,15 @@ function renderEpisodeDetail(episodeId) {
   for (const [index, qid] of (episode.speakers || []).entries()) {
     const speaker = speakersById[qid];
     if (!speaker) continue;
-    if (speaker.gender) metadataByKey.set(`gender:${speaker.gender}`, speaker.gender === "man" ? "Man" : speaker.gender === "kvinna" ? "Kvinna" : capitalise(speaker.gender));
+    if (speaker.gender)
+      metadataByKey.set(
+        `gender:${speaker.gender}`,
+        speaker.gender === "man"
+          ? "Man"
+          : speaker.gender === "kvinna"
+            ? "Kvinna"
+            : capitalise(speaker.gender),
+      );
     const age = episode.ages?.[index];
     if (Number.isFinite(age)) metadataByKey.set(`age:${age}`, `${age} år gammal vid programmet`);
     for (const occupation of speaker.occupations || []) occupationValues.add(occupation);
@@ -1026,7 +1055,8 @@ for (const [input, other, direction] of [
   [elements.yearTo, elements.yearFrom, "to"],
 ]) {
   input.addEventListener("input", () => {
-    if (direction === "from" && Number(input.value) > Number(other.value)) other.value = input.value;
+    if (direction === "from" && Number(input.value) > Number(other.value))
+      other.value = input.value;
     if (direction === "to" && Number(input.value) < Number(other.value)) other.value = input.value;
     updateYearRangeLabels();
     scheduleRender();
@@ -1038,17 +1068,22 @@ for (const [input, other, direction] of [
   [elements.ageTo, elements.ageFrom, "to"],
 ]) {
   input.addEventListener("input", () => {
-    if (direction === "from" && Number(input.value) > Number(other.value)) other.value = input.value;
+    if (direction === "from" && Number(input.value) > Number(other.value))
+      other.value = input.value;
     if (direction === "to" && Number(input.value) < Number(other.value)) other.value = input.value;
     updateAgeRangeLabels();
     scheduleRender();
   });
   input.addEventListener("change", render);
 }
-window.addEventListener("scroll", () => {
-  scheduleVisibleRender();
-  loadMoreNearPageEnd();
-}, { passive: true });
+window.addEventListener(
+  "scroll",
+  () => {
+    scheduleVisibleRender();
+    loadMoreNearPageEnd();
+  },
+  { passive: true },
+);
 window.addEventListener("resize", () => {
   buildVirtualLayout();
   scheduleVisibleRender();
@@ -1082,15 +1117,13 @@ elements.reset.addEventListener("click", () => {
 try {
   const [archive, topicArchive] = await Promise.all([loadArchive(), loadTopics()]);
   const episodes = Array.isArray(archive?.episodes) ? archive.episodes : [];
-  speakersById = archive?.speakers && typeof archive.speakers === "object"
-    ? archive.speakers
-    : {};
-  topicsById = topicArchive?.topics && typeof topicArchive.topics === "object"
-    ? topicArchive.topics
-    : {};
-  analysisByEpisode = topicArchive?.episodes && typeof topicArchive.episodes === "object"
-    ? topicArchive.episodes
-    : {};
+  speakersById = archive?.speakers && typeof archive.speakers === "object" ? archive.speakers : {};
+  topicsById =
+    topicArchive?.topics && typeof topicArchive.topics === "object" ? topicArchive.topics : {};
+  analysisByEpisode =
+    topicArchive?.episodes && typeof topicArchive.episodes === "object"
+      ? topicArchive.episodes
+      : {};
   episodesById = new Map(episodes.map((episode) => [Number(episode.id), episode]));
   populateYearRange(episodes);
   populateAgeRange(episodes);
@@ -1110,12 +1143,8 @@ try {
         ? { id: returningSpeakers[0].qid, name: returningSpeakers[0].name }
         : null,
       genders: new Set(speakerRecords.map((speaker) => speaker.gender).filter(Boolean)),
-      citizenships: new Set(
-        speakerRecords.flatMap((speaker) => speaker.citizenships || []),
-      ),
-      occupations: new Set(
-        speakerRecords.flatMap((speaker) => speaker.occupations || []),
-      ),
+      citizenships: new Set(speakerRecords.flatMap((speaker) => speaker.citizenships || [])),
+      occupations: new Set(speakerRecords.flatMap((speaker) => speaker.occupations || [])),
       topicIds: new Set(
         (analysisByEpisode[String(episode.id)]?.topics || []).map(([topicId]) => String(topicId)),
       ),
@@ -1124,9 +1153,7 @@ try {
           .map(([topicId]) => topicsById[String(topicId)]?.parent)
           .filter(Boolean),
       ),
-      searchable: [episode.description || ""]
-        .join(" ")
-        .toLocaleLowerCase("sv-SE"),
+      searchable: [episode.description || ""].join(" ").toLocaleLowerCase("sv-SE"),
     };
   });
   render();

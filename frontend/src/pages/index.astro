@@ -168,21 +168,21 @@ const socialImage = "https://sommarprat.mesu.re/og-image.png";
     </main>
     <template id="episode-template">
       <article class="episode-card">
-        <div class="episode-image-link" data-role="episode-open" role="button" tabindex="0" aria-label="Visa programdetaljer">
+        <button class="episode-image-link" type="button" aria-label="Visa programdetaljer">
           <img data-role="image" alt="" loading="lazy" />
           <span class="image-fallback" aria-hidden="true"></span>
-        </div>
+        </button>
         <div class="episode-content">
           <div class="episode-meta">
             <span data-role="program-type"></span>
             <span data-role="date"></span>
             <span data-role="duration"></span>
           </div>
-          <h2><button class="episode-open" data-role="episode-open" type="button"><span data-role="speakers"></span></button></h2>
+          <h2><button class="episode-open" type="button"><span data-role="speakers">Programvärd</span></button></h2>
           <div class="episode-footer">
             <div class="episode-actions">
               <button class="details-toggle" data-role="details-toggle" type="button">Detaljer v</button>
-              <a class="listen-link" data-role="listen-link" target="_blank" rel="noreferrer">Lyssna <span aria-hidden="true">→</span></a>
+              <a class="listen-link" data-role="listen-link" href="https://www.sverigesradio.se/sommar-i-p1" target="_blank" rel="noreferrer">Lyssna <span aria-hidden="true">→</span></a>
             </div>
             <div data-role="topic-tags" class="topic-tags"></div>
           </div>
