@@ -82,16 +82,15 @@ function formatDuration(minutes) {
   return `${minutes} min`;
 }
 
+function seasonYear(episode) {
+  if (episode.year != null) return Number(episode.year);
+  const year = Number(episode.date.slice(0, 4));
+  return episode.type === "Vinter" && episode.date.slice(5, 7) === "01" ? year - 1 : year;
+}
+
 function seasonLabel(episode) {
-  const calendarYear = Number(String(episode.date || "").slice(0, 4));
-  let year = Number(episode.year);
-  if (!Number.isFinite(year)) {
-    year =
-      episode.type === "Vinter" && String(episode.date || "").slice(5, 7) === "01"
-        ? calendarYear - 1
-        : calendarYear;
-  }
-  return episode.type === "Vinter" ? `VT${year}` : String(year);
+  const year = seasonYear(episode);
+  return episode.type === "Vinter" ? `V${year}` : String(year);
 }
 
 function capitalise(value) {
@@ -116,7 +115,7 @@ let mapPoints = [];
 let mapFrame;
 
 function populateYearRange(episodes) {
-  const years = episodes.map((episode) => Number(episode.date.slice(0, 4))).filter(Number.isFinite);
+  const years = episodes.map(seasonYear).filter(Number.isFinite);
   yearBounds = years.length
     ? { min: Math.min(...years), max: Math.max(...years) }
     : { min: 0, max: 0 };
@@ -388,12 +387,13 @@ function render() {
 
   const filtered = records.filter((record) => {
     const { episode } = record;
+    const year = seasonYear(episode);
     return (
       (!query || record.searchable.includes(query)) &&
       (!programType || episode.type === programType) &&
       (!listenersHostOnly || Boolean(episode.is_listeners_host)) &&
-      Number(episode.date.slice(0, 4)) >= fromYear &&
-      Number(episode.date.slice(0, 4)) <= toYear &&
+      year >= fromYear &&
+      year <= toYear &&
       (!returningOnly || record.returning) &&
       (!gender || record.genders.has(gender)) &&
       (!citizenship || record.citizenships.has(citizenship)) &&
@@ -468,7 +468,7 @@ function render() {
     const group = returningOnly
       ? record.group
       : !["speaker", "age-youngest", "age-oldest", "topic-match"].includes(sort)
-        ? record.episode.date.slice(0, 4)
+        ? String(seasonYear(record.episode))
         : null;
     const groupKey = group && typeof group === "object" ? group.id : group;
     const groupLabel = group && typeof group === "object" ? group.name : group;

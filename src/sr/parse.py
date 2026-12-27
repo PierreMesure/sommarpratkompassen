@@ -151,9 +151,7 @@ def _program_type(month: int, title: str, summary: str) -> str | None:
 def _season_year(published: datetime, program_type: str | None) -> int:
     """Return the programme season year, distinct from the exact air date.
 
-    A Vinter season starts in December and continues into January.  Its January
-    broadcasts therefore belong to the preceding year's season (VT25/26 is
-    stored as ``year=2025`` throughout).
+    January Vinter broadcasts belong to the season that started in December.
     """
     if program_type == "Vinter" and published.month == 1:
         return published.year - 1
