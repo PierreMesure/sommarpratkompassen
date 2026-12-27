@@ -881,7 +881,10 @@ function renderEpisodeDetail(episodeId) {
   }
   if (sameSpeakerEpisodes.size) {
     const sameTitle = document.createElement("h4");
-    sameTitle.textContent = "Andra avsnitt med samma värdar";
+    sameTitle.textContent =
+      episode.speakers.length === 1
+        ? "Andra avsnitt med samma värd"
+        : "Andra avsnitt med samma värdar";
     const sameList = document.createElement("div");
     sameList.className = "season-list";
     for (const [season, otherEpisode] of [...sameSpeakerEpisodes.entries()].sort(
